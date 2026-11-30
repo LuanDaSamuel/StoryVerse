@@ -25,6 +25,7 @@ export interface Novel {
   id:string;
   title: string;
   description: string;
+  isStarred?: boolean; // User-pinned novel for the home library
   coverImage?: string; // base64 string
   tags: string[];
   chapters: Chapter[];
