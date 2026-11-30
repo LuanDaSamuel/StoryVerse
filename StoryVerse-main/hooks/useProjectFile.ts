@@ -77,6 +77,7 @@ const sanitizeProjectData = (data: any): ProjectData => {
       id: novel.id || generateId(),
       title: novel.title || 'Untitled Novel',
       description: novel.description || '',
+      isStarred: novel.isStarred === true,
       coverImage: novel.coverImage,
       tags: Array.isArray(novel.tags) ? novel.tags : [],
       chapters: Array.isArray(novel.chapters)
