@@ -1,0 +1,27 @@
+name: Novel Studio MCP checks
+
+on:
+  pull_request:
+    paths:
+      - "StoryVerse-main/integrations/novel-studio-mcp/**"
+      - ".github/workflows/novel-studio-mcp.yml"
+  push:
+    branches: [main]
+    paths:
+      - "StoryVerse-main/integrations/novel-studio-mcp/**"
+      - ".github/workflows/novel-studio-mcp.yml"
+
+jobs:
+  typecheck:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: StoryVerse-main/integrations/novel-studio-mcp
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --package-lock-only --ignore-scripts
+      - run: npm ci
+      - run: npm run typecheck
