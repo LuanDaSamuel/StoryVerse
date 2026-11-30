@@ -1,7 +1,17 @@
 /**
- * Minimal, server-side representation of StoryVerse's persisted ProjectData.
- * Keep aligned with StoryVerse-main/types.ts. Content is HTML, as in the app.
+ * Server-side types matching StoryVerse-main/types.ts.
+ * Keep this persisted shape complete: writes must preserve settings, goals,
+ * dictionary data, and every content collection in the canonical JSON project.
  */
+export type Theme = "dark" | "book";
+export type Language = "en" | "vi" | "fi" | "sv";
+export type WritingMode = "standard" | "book-note";
+export type StoryIdeaStatus = "Seedling" | "Developing" | "Archived";
+
+export interface ChapterHistory {
+  timestamp: string;
+  content: string;
+}
 
 export interface Chapter {
   id: string;
@@ -10,7 +20,7 @@ export interface Chapter {
   wordCount: number;
   createdAt: string;
   updatedAt: string;
-  history: Array<{ timestamp: string; content: string }>;
+  history: ChapterHistory[];
 }
 
 export interface NovelSketch {
@@ -27,6 +37,7 @@ export interface Novel {
   id: string;
   title: string;
   description: string;
+  coverImage?: string;
   tags: string[];
   chapters: Chapter[];
   sketches: NovelSketch[];
@@ -39,22 +50,44 @@ export interface StoryIdea {
   synopsis: string;
   wordCount: number;
   tags: string[];
-  status: "Seedling" | "Developing" | "Archived";
+  status: StoryIdeaStatus;
   folderId?: string;
   visitCount: number;
   createdAt: string;
   updatedAt: string;
 }
 
+export interface IdeaFolder {
+  id: string;
+  name: string;
+  createdAt: string;
+}
+
+export interface DailyGoal {
+  target: number;
+  current: number;
+  lastUpdated: string;
+}
+
+/** Complete serialized StoryVerse ProjectData shape. */
 export interface ProjectData {
+  settings: {
+    theme: Theme;
+    baseFontSize: number;
+    language: Language;
+    writingMode: WritingMode;
+  };
+  dailyGoal: DailyGoal;
+  userDictionary: string[];
   novels: Novel[];
-  ideaFolders: Array<{ id: string; name: string; createdAt: string }>;
+  ideaFolders: IdeaFolder[];
   storyIdeas: StoryIdea[];
 }
 
 /**
  * Implement this interface with the authenticated user's Google Drive appData
- * file. The adapter must enforce per-user authorization before every operation.
+ * file. readProject must return the complete canonical document; writeProject
+ * must preserve the complete shape and use revision/conflict checks.
  */
 export interface StoryVerseRepository {
   readProject(): Promise<ProjectData>;
