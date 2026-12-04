@@ -221,7 +221,7 @@ export function useProject() {
       } catch (err) {
           console.warn("Local IDB mirror save failed:", err);
       }
-  }, [writeEmergencyLocalStorageSnapshot]);
+  }, []);
 
   React.useEffect(() => {
     if ('BroadcastChannel' in window) {
@@ -413,7 +413,7 @@ export function useProject() {
     saveTimeoutRef.current = window.setTimeout(() => {
         saveProjectRef.current?.();
     }, delayMs);
-  }, [writeEmergencyLocalStorageSnapshot]);
+  }, []);
 
   const updateDailyWordCount = React.useCallback((wordCountDelta: number) => {
     setProjectData((prevData) => {
