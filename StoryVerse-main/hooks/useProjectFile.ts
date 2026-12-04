@@ -190,10 +190,15 @@ export function useProject() {
   const storage = useProjectStorage();
   const saveProjectRef = React.useRef<() => Promise<void>>(async () => {});
   const saveTimeoutRef = React.useRef<number | null>(null);
-  const localStorageBackupTimeoutRef = React.useRef<number | null>(null);
   const broadcastChannelRef = React.useRef<BroadcastChannel | null>(null);
+  const lastEmergencySnapshotAtRef = React.useRef(0);
 
   const writeEmergencyLocalStorageSnapshot = React.useCallback((data: ProjectData, meta: LocalProjectMeta | null) => {
+      // Lifecycle events can fire in quick succession (visibilitychange, pagehide,
+      // beforeunload). Avoid repeatedly serializing a potentially large project.
+      const now = Date.now();
+      if (now - lastEmergencySnapshotAtRef.current < 2000) return;
+      lastEmergencySnapshotAtRef.current = now;
       try {
           localStorage.setItem(LOCAL_UNLOAD_BACKUP_KEY, JSON.stringify(data));
           localStorage.setItem(LOCAL_UNLOAD_BACKUP_TIMESTAMP_KEY, Date.now().toString());
@@ -208,7 +213,8 @@ export function useProject() {
 
   const persistLocalMirror = React.useCallback(async (data: ProjectData, meta: LocalProjectMeta) => {
       localMetaRef.current = meta;
-      writeEmergencyLocalStorageSnapshot(data, meta);
+      // IndexedDB is the regular local backup. Keep the synchronous localStorage
+      // snapshot for page-exit recovery only, not for every autosave.
       try {
           await set(LOCAL_BACKUP_KEY, data);
           await set(LOCAL_META_KEY, meta);
@@ -402,24 +408,6 @@ export function useProject() {
 
   const scheduleAutoSave = React.useCallback((delayMs = 800) => {
     if (!isSavingRef.current) setSaveStatus('unsaved');
-
-    if (storageModeRef.current !== 'drive') {
-        if (localStorageBackupTimeoutRef.current) clearTimeout(localStorageBackupTimeoutRef.current);
-        localStorageBackupTimeoutRef.current = window.setTimeout(() => {
-            if (projectDataRef.current) {
-                const nowIso = new Date().toISOString();
-                const meta: LocalProjectMeta = {
-                    projectName: localMetaRef.current?.projectName || projectNameRef.current || DEFAULT_LOCAL_FILENAME,
-                    openedAt: localMetaRef.current?.openedAt || nowIso,
-                    lastLocalModifiedAt: nowIso,
-                    lastDiskSyncAt: localMetaRef.current?.lastDiskSyncAt ?? null,
-                    hasLinkedHandle: localMetaRef.current?.hasLinkedHandle ?? false,
-                };
-                localMetaRef.current = meta;
-                writeEmergencyLocalStorageSnapshot(projectDataRef.current, meta);
-            }
-        }, 400);
-    }
 
     if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
     saveTimeoutRef.current = window.setTimeout(() => {
