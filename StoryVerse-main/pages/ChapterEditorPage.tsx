@@ -109,7 +109,7 @@ const ToolbarDropdown = ({ label, value, onChange, children }: ToolbarDropdownPr
 };
 
 
-const SketchSidebar = ({ novel, novelIndex, onClose }: { novel: any, novelIndex: number, onClose: () => void }) => {
+const SketchSidebar = ({ novel, novelIndex, onClose, onEditorRefChange }: { novel: any, novelIndex: number, onClose: () => void, onEditorRefChange: (element: HTMLDivElement | null) => void }) => {
     const { projectData, setProjectData, themeClasses } = React.useContext(ProjectContext);
     const t = useTranslations();
     const [selectedSketchId, setSelectedSketchId] = React.useState<string | null>(null);
@@ -238,7 +238,7 @@ const SketchSidebar = ({ novel, novelIndex, onClose }: { novel: any, novelIndex:
                     
                     <div className="flex-1 overflow-y-auto w-full relative">
                         <div
-                            ref={editorRef}
+                            ref={(element) => { editorRef.current = element; onEditorRefChange(element); }}
                             contentEditable
                             suppressContentEditableWarning
                             onInput={handleEditorInput}
@@ -498,12 +498,17 @@ const ChapterEditorPage = () => {
     const t = useTranslations();
     
     const editorRef = React.useRef<HTMLDivElement>(null);
+    const activeEditorRef = React.useRef<HTMLDivElement>(null);
     const editorContentRef = React.useRef<string>("");
     const scrollContainerRef = React.useRef<HTMLDivElement>(null);
     const toolbarRef = React.useRef<HTMLDivElement>(null);
     
     const [isSidebarOpen, setIsSidebarOpen] = React.useState(false);
     const [isSketchSidebarOpen, setIsSketchSidebarOpen] = React.useState(false);
+    const [toolbarPosition, setToolbarPosition] = React.useState<'left' | 'floating'>(() => {
+        try { return window.localStorage.getItem('storyverse-editor-toolbar-position') === 'floating' ? 'floating' : 'left'; }
+        catch { return 'left'; }
+    });
     const [isFindReplaceOpen, setIsFindReplaceOpen] = React.useState(false);
     const [isChapterListModalOpen, setIsChapterListModalOpen] = React.useState(false);
     const [isFormatPanelOpen, setIsFormatPanelOpen] = React.useState(false);
@@ -718,19 +723,34 @@ const ChapterEditorPage = () => {
         setIsChapterListModalOpen(false);
     }, [novelIndex, novel, novelId, setProjectData, navigate]);
 
+    React.useEffect(() => {
+        try { window.localStorage.setItem('storyverse-editor-toolbar-position', toolbarPosition); } catch { /* preference is optional */ }
+    }, [toolbarPosition]);
+
+    const getActiveEditor = React.useCallback(() => activeEditorRef.current || editorRef.current, []);
+
+    React.useEffect(() => {
+        if (!isSketchSidebarOpen) activeEditorRef.current = editorRef.current;
+    }, [isSketchSidebarOpen, chapterId]);
+
     const updateActiveFormats = React.useCallback(() => {
+        const activeEditor = getActiveEditor();
+        if (!activeEditor) return;
+        const selection = window.getSelection();
+        if (!selection?.anchorNode || !activeEditor.contains(selection.anchorNode)) return;
         setActiveFormats({
             isBold: document.queryCommandState('bold'),
             isItalic: document.queryCommandState('italic'),
             isUL: document.queryCommandState('insertUnorderedList'),
             isOL: document.queryCommandState('insertOrderedList'),
         });
-    }, []);
+    }, [getActiveEditor]);
 
     const updateCurrentFormat = React.useCallback(() => {
-        if (!editorRef.current) return;
+        const activeEditor = getActiveEditor();
+        if (!activeEditor) return;
         const selection = window.getSelection();
-        if (!selection?.rangeCount || !editorRef.current.contains(selection.anchorNode)) {
+        if (!selection?.rangeCount || !activeEditor.contains(selection.anchorNode)) {
             return;
         }
 
@@ -747,7 +767,7 @@ const ChapterEditorPage = () => {
         let detectedTextIndent = '2em';
         
         let blockElement: HTMLElement | null = element;
-        while (blockElement && blockElement !== editorRef.current) {
+        while (blockElement && blockElement !== activeEditor) {
             const tagName = blockElement.tagName.toLowerCase();
             if (['p', 'h1', 'h2', 'h3', 'blockquote'].includes(tagName)) {
                 detectedParagraphStyle = tagName;
@@ -801,7 +821,7 @@ const ChapterEditorPage = () => {
             lineHeight: detectedLineHeight,
             textIndent: detectedTextIndent,
         });
-    }, []);
+    }, [getActiveEditor]);
 
     const handleSelectionChange = React.useCallback(() => {
         updateActiveFormats();
@@ -809,20 +829,21 @@ const ChapterEditorPage = () => {
     }, [updateActiveFormats, updateCurrentFormat]);
 
     const applyAndSaveFormat = React.useCallback((formatAction: () => void) => {
-        if (!editorRef.current) return;
+        const activeEditor = getActiveEditor();
+        if (!activeEditor) return;
         
         formatAction();
         
         cleanupEditor();
 
         const event = new Event('input', { bubbles: true, cancelable: true });
-        editorRef.current.dispatchEvent(event);
+        activeEditor.dispatchEvent(event);
         
-        editorRef.current.focus();
+        activeEditor.focus();
         
         handleSelectionChange();
 
-    }, [handleSelectionChange, cleanupEditor]);
+    }, [handleSelectionChange, cleanupEditor, getActiveEditor]);
 
     const applyCommand = (command: string, value?: string) => {
         applyAndSaveFormat(() => document.execCommand(command, false, value));
@@ -843,8 +864,9 @@ const ChapterEditorPage = () => {
     
     const applyFontSize = (size: string) => {
         applyAndSaveFormat(() => {
-            if (!editorRef.current) return;
-            editorRef.current.focus();
+            const activeEditor = getActiveEditor();
+            if (!activeEditor) return;
+            activeEditor.focus();
             const selection = window.getSelection();
             if (!selection?.rangeCount) return;
 
@@ -869,7 +891,7 @@ const ChapterEditorPage = () => {
             document.execCommand('styleWithCSS', false, 'true');
             document.execCommand('hiliteColor', false, DUMMY_COLOR_RGB);
 
-            const tempSpans = Array.from(editorRef.current.querySelectorAll(`span[style*="background-color: ${DUMMY_COLOR_RGB}"]`) as NodeListOf<HTMLElement>);
+            const tempSpans = Array.from(activeEditor.querySelectorAll(`span[style*="background-color: ${DUMMY_COLOR_RGB}"]`) as NodeListOf<HTMLElement>);
             
             const parentsToClean = new Set<Node>();
 
@@ -927,7 +949,7 @@ const ChapterEditorPage = () => {
             if (!selection || selection.rangeCount === 0) return;
             let node = selection.getRangeAt(0).startContainer;
             if (node.nodeType === 3) node = node.parentNode!;
-            while(node && node !== editorRef.current) {
+            while(node && node !== getActiveEditor()) {
                 if(node instanceof HTMLElement && ['P', 'H1', 'H2', 'DIV', 'BLOCKQUOTE'].includes(node.tagName)) {
                     node.style.marginBottom = spacing;
                     return;
@@ -943,7 +965,7 @@ const ChapterEditorPage = () => {
             if (!selection || selection.rangeCount === 0) return;
             let node = selection.getRangeAt(0).startContainer;
             if (node.nodeType === 3) node = node.parentNode!;
-            while(node && node !== editorRef.current) {
+            while(node && node !== getActiveEditor()) {
                 if(node instanceof HTMLElement && ['P', 'H1', 'H2', 'DIV', 'BLOCKQUOTE'].includes(node.tagName)) {
                     node.style.lineHeight = height;
                     return;
@@ -959,7 +981,7 @@ const ChapterEditorPage = () => {
             if (!selection || selection.rangeCount === 0) return;
             let node = selection.getRangeAt(0).startContainer;
             if (node.nodeType === 3) node = node.parentNode!;
-            while(node && node !== editorRef.current) {
+            while(node && node !== getActiveEditor()) {
                 if(node instanceof HTMLElement && ['P', 'H1', 'H2', 'DIV', 'BLOCKQUOTE'].includes(node.tagName)) {
                     node.style.textIndent = indent;
                     return;
@@ -1520,7 +1542,7 @@ const ChapterEditorPage = () => {
 
                 {isSketchSidebarOpen && (
                     <div className={`w-1/4 min-w-[280px] shrink-0 h-full overflow-y-auto border-l ${themeClasses.border} flex flex-col font-sans relative ${themeClasses.bgSecondary} z-20`}>
-                        <SketchSidebar novel={novel} novelIndex={novelIndex} onClose={() => setIsSketchSidebarOpen(false)} />
+                        <SketchSidebar novel={novel} novelIndex={novelIndex} onEditorRefChange={(element) => { activeEditorRef.current = element || editorRef.current; }} onClose={() => { activeEditorRef.current = editorRef.current; setIsSketchSidebarOpen(false); }} />
                     </div>
                 )}
                 
@@ -1618,11 +1640,11 @@ const ChapterEditorPage = () => {
                 </div>
 
                 {/* Pinned Toolbar */}
-                <div className="absolute bottom-0 left-0 w-full flex justify-center pb-4 z-20 pointer-events-none">
+                <div className={`${isSketchSidebarOpen && toolbarPosition === 'left' ? 'fixed left-4 top-1/2 -translate-y-1/2 z-50' : 'absolute bottom-0 left-0 w-full flex justify-center pb-4 z-20'} pointer-events-none`}>
                     <div ref={toolbarRef} className="relative pointer-events-auto">
                         {isFormatPanelOpen && (
                             <div
-                                className="absolute bottom-full mb-2 p-4 rounded-lg shadow-lg bg-stone-900/80 border border-white/10 backdrop-blur-sm w-[320px]"
+                                className={`${isSketchSidebarOpen && toolbarPosition === 'left' ? 'absolute left-full bottom-0 ml-2' : 'absolute bottom-full mb-2'} p-4 rounded-lg shadow-lg bg-stone-900/90 border border-white/10 backdrop-blur-sm w-[320px] max-h-[70vh] overflow-y-auto`}
                             >
                                 <div className="space-y-4">
                                     <ToolbarDropdown label={t.paragraphStyle} value={currentFormat.paragraphStyle} onChange={(e) => applyParagraphStyle(e.target.value)}>
@@ -1669,9 +1691,10 @@ const ChapterEditorPage = () => {
                             </div>
                         )}
                         <div
-                            className="flex items-center space-x-1 p-1 rounded-full shadow-lg bg-stone-900/70 border border-white/10 backdrop-blur-sm"
+                            className={`flex ${isSketchSidebarOpen && toolbarPosition === 'left' ? 'flex-col space-y-1' : 'flex-row space-x-1'} items-center p-1 rounded-2xl shadow-lg bg-stone-900/80 border border-white/10 backdrop-blur-sm`}
                             onMouseDown={(e) => e.preventDefault()}
                         >
+                            <button onClick={() => setToolbarPosition(p => p === 'left' ? 'floating' : 'left')} title={toolbarPosition === 'left' ? 'Use floating toolbar' : 'Pin toolbar to left'} className="p-2 rounded-full text-white/70 hover:text-white transition-colors"><Bars3Icon className="w-5 h-5"/></button>
                             <button onClick={() => setIsFormatPanelOpen(p => !p)} className={`p-2 rounded-full text-white/70 hover:text-white transition-colors ${isFormatPanelOpen ? 'text-white bg-white/10' : ''}`}><TextIcon className="w-5 h-5"/></button>
                             <button onClick={() => applyCommand('bold')} className={`p-2 rounded-full text-white/70 hover:text-white transition-colors ${activeFormats.isBold ? 'text-white bg-white/10' : ''}`}><BoldIcon className="w-5 h-5"/></button>
                             <button onClick={() => applyCommand('italic')} className={`p-2 rounded-full text-white/70 hover:text-white transition-colors ${activeFormats.isItalic ? 'text-white bg-white/10' : ''}`}><ItalicIcon className="w-5 h-5"/></button>
@@ -1696,7 +1719,7 @@ const ChapterEditorPage = () => {
             <FindReplaceModal 
                 isOpen={isFindReplaceOpen}
                 onClose={() => setIsFindReplaceOpen(false)}
-                editorRef={editorRef}
+                editorRef={activeEditorRef}
                 onReplaceAllInNovel={handleReplaceAllInNovel}
             />
             
