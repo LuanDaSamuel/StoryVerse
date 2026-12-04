@@ -608,9 +608,9 @@ const ChapterEditorPage = () => {
         }
     }, [updateChapterField]);
 
-    const cleanupEditor = React.useCallback(() => {
-        if (!editorRef.current) return;
-        const editor = editorRef.current;
+    const cleanupEditor = React.useCallback((targetEditor?: HTMLDivElement) => {
+        const editor = targetEditor || editorRef.current;
+        if (!editor) return;
     
         // 1. Clean up zero-width space (\u200B) in text nodes when other text content exists
         const walkTextNodes = (node: Node) => {
@@ -834,7 +834,7 @@ const ChapterEditorPage = () => {
         
         formatAction();
         
-        cleanupEditor();
+        cleanupEditor(activeEditor);
 
         const event = new Event('input', { bubbles: true, cancelable: true });
         activeEditor.dispatchEvent(event);
