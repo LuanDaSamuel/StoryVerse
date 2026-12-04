@@ -206,22 +206,30 @@ export function useProject() {
               localStorage.setItem(LOCAL_UNLOAD_META_KEY, JSON.stringify(meta));
           }
           localStorage.setItem(STORAGE_PREFERENCE_KEY, 'local');
+          return true;
       } catch (e) {
           console.warn("Could not write emergency localStorage snapshot:", e);
+          return false;
       }
   }, []);
 
   const persistLocalMirror = React.useCallback(async (data: ProjectData, meta: LocalProjectMeta) => {
       localMetaRef.current = meta;
-      // IndexedDB is the regular local backup. Keep the synchronous localStorage
-      // snapshot for page-exit recovery only, not for every autosave.
+      // IndexedDB is the normal backup because it avoids synchronous JSON serialization
+      // on every keystroke. If it is unavailable (quota/private-mode/browser failure),
+      // fall back to the emergency snapshot so browser-local projects still have a
+      // recovery copy. The snapshot helper throttles repeated writes.
       try {
           await set(LOCAL_BACKUP_KEY, data);
           await set(LOCAL_META_KEY, meta);
       } catch (err) {
-          console.warn("Local IDB mirror save failed:", err);
+          console.warn("Local IndexedDB backup failed; trying emergency localStorage recovery:", err);
+          const fallbackSaved = writeEmergencyLocalStorageSnapshot(data, meta);
+          if (!fallbackSaved) {
+              throw new Error("Local backup failed in both IndexedDB and localStorage.");
+          }
       }
-  }, []);
+  }, [writeEmergencyLocalStorageSnapshot]);
 
   React.useEffect(() => {
     if ('BroadcastChannel' in window) {
