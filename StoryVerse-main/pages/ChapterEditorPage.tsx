@@ -1709,7 +1709,7 @@ const ChapterEditorPage = () => {
                             <button onClick={() => applyCommand('redo')} className={`p-2 rounded-full text-white/70 hover:text-white transition-colors`}><RedoIcon className="w-5 h-5"/></button>
                             <div className="w-px h-5 bg-white/20 mx-1"></div>
                             <div className="px-3 text-sm text-white/70 font-sans" aria-live="polite">
-                                {((chapter && chapter.wordCount) || 0).toLocaleString()} {t.wordsCount}
+                                {(isSketchSidebarOpen && activeEditorRef.current ? (activeEditorRef.current.innerText.trim().match(/\S+/g) || []).length : ((chapter && chapter.wordCount) || 0)).toLocaleString()} {t.wordsCount}
                             </div>
                         </div>
                     </div>
