@@ -412,70 +412,116 @@ const SketchEditorPage = () => {
 
     return (
         <>
-            <div className={`flex h-full font-serif ${themeClasses.bg} ${themeClasses.text}`}>
-                {isSidebarOpen && <div onClick={() => setIsSidebarOpen(false)} className="fixed inset-0 bg-black/50 z-30" />}
-                <div className="flex-1 overflow-y-auto relative">
-                    <div className={`sticky top-0 z-10 pt-6 pb-4 ${themeClasses.bg} bg-opacity-80 backdrop-blur-sm border-b ${themeClasses.border} flex items-center justify-between`}>
-                        <div className="flex-1 flex items-center justify-between pl-8 md:pl-16 lg:pl-24">
-                            <button onClick={() => navigate('/sketches')} className={`flex items-center space-x-2 ${themeClasses.text} opacity-70 hover:opacity-100`}><BackIcon className="w-5 h-5" /><span className="font-sans">{t.returnToSketches}</span></button>
-                            <div className="flex items-center space-x-4">
-                                <SaveStatusIndicator />
-                            </div>
-                        </div>
-
-                        {/* Integrated Sidebar Toggle - Ghost style */}
-                        <div className="pr-2 ml-4">
-                            {!isSidebarOpen && (
-                                <button
-                                    onClick={() => setIsSidebarOpen(true)}
-                                    className={`p-2 rounded-md transition-colors text-inherit opacity-70 hover:opacity-100 hover:bg-black/5 dark:hover:bg-white/10`}
-                                >
-                                    <ChevronLeftIcon className="w-5 h-5" />
+            <div className={`flex h-full min-h-0 ${themeClasses.bg} ${themeClasses.text}`}>
+                {isSidebarOpen && <button aria-label="Close sketch details" onClick={() => setIsSidebarOpen(false)} className="fixed inset-0 bg-black/40 z-30 cursor-default" />}
+                <main className="relative flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden">
+                    <header className={`sticky top-0 z-20 shrink-0 border-b ${themeClasses.border} ${themeClasses.bg}/95 backdrop-blur-xl`}>
+                        <div className="flex items-center justify-between gap-3 px-4 sm:px-7 py-3">
+                            <div className="flex items-center gap-3 min-w-0">
+                                <button onClick={() => navigate('/sketches')} className={`inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold ${themeClasses.bgTertiary} hover:opacity-80 transition-opacity`}>
+                                    <BackIcon className="w-4 h-4" /><span className="hidden sm:inline">{t.returnToSketches}</span>
                                 </button>
-                            )}
+                                <div className="min-w-0">
+                                    <p className={`text-[11px] uppercase tracking-[0.16em] font-semibold ${themeClasses.textSecondary}`}>{enhancePlainText(novel.title)}</p>
+                                    <input
+                                        aria-label="Sketch title"
+                                        type="text"
+                                        value={sketch.title}
+                                        onChange={e => updateSketch({ title: e.target.value })}
+                                        onBlur={e => updateSketch({ title: enhancePlainText(e.target.value) })}
+                                        placeholder={t.sketchTitlePlaceholder}
+                                        className={`w-full min-w-0 bg-transparent outline-none text-lg sm:text-xl font-bold ${themeClasses.text} placeholder:opacity-40`}
+                                    />
+                                </div>
+                            </div>
+                            <div className="flex items-center gap-2 shrink-0">
+                                <SaveStatusIndicator />
+                                <button
+                                    onClick={() => setIsSidebarOpen(value => !value)}
+                                    aria-label="Toggle sketch details"
+                                    aria-expanded={isSidebarOpen}
+                                    className={`rounded-xl p-2.5 ${themeClasses.bgTertiary} hover:opacity-80 transition-opacity`}
+                                >
+                                    {isSidebarOpen ? <ChevronRightIcon className="w-5 h-5" /> : <ChevronLeftIcon className="w-5 h-5" />}
+                                </button>
+                            </div>
+                        </div>
+                    </header>
+
+                    <div className="flex-1 min-h-0 overflow-y-auto px-3 sm:px-6 lg:px-10 py-6 sm:py-9">
+                        <div className="mx-auto w-full max-w-5xl">
+                            <div className={`rounded-2xl border ${themeClasses.border} ${themeClasses.bgSecondary} shadow-sm overflow-hidden`}>
+                                <div className={`flex items-center justify-between gap-3 px-5 sm:px-8 py-3 border-b ${themeClasses.border} ${themeClasses.bgTertiary}/50`}>
+                                    <span className={`text-xs font-semibold uppercase tracking-[0.16em] ${themeClasses.textSecondary}`}>Writing canvas</span>
+                                    <span className={`text-xs ${themeClasses.textSecondary}`}>Autosaved as you write</span>
+                                </div>
+                                <div className="px-5 sm:px-10 lg:px-16 py-8 sm:py-12">
+                                    <div
+                                        ref={editorRef}
+                                        contentEditable
+                                        spellCheck={true}
+                                        suppressContentEditableWarning
+                                        role="textbox"
+                                        aria-label="Sketch writing canvas"
+                                        aria-multiline="true"
+                                        onInput={handleEditorInput}
+                                        onKeyDown={handleKeyDown}
+                                        onPaste={handlePaste}
+                                        onBlur={flushInputChanges}
+                                        className={`w-full min-h-[58vh] outline-none story-content leading-[1.9] ${themeClasses.text} selection:bg-indigo-500/25`}
+                                        style={{ fontSize: `${projectData?.settings?.baseFontSize || 18}px`, overflowWrap: 'anywhere' }}
+                                    />
+                                </div>
+                            </div>
+                            <p className={`mt-3 px-1 text-xs ${themeClasses.textSecondary}`}>A quiet space for rough ideas, scene fragments, character notes, and anything you want to explore.</p>
                         </div>
                     </div>
-                    <div className="px-8 md:px-16 lg:px-24 pt-8 pb-48">
-                        <input type="text" value={sketch.title} onChange={e => updateSketch({ title: e.target.value })} onBlur={(e) => updateSketch({ title: enhancePlainText(e.target.value) })} placeholder={t.sketchTitlePlaceholder} className="text-4xl font-bold bg-transparent outline-none w-full mb-8" />
-                        <div ref={editorRef} contentEditable spellCheck={true} suppressContentEditableWarning onInput={handleEditorInput} onKeyDown={handleKeyDown} onPaste={handlePaste} onBlur={flushInputChanges} className="w-full leading-relaxed outline-none story-content" style={{ fontSize: `${projectData?.settings?.baseFontSize || 18}px` }}/>
-                    </div>
-                </div>
-                <div className={`fixed top-0 right-0 h-full z-40 transition-transform duration-300 ease-in-out ${isSidebarOpen ? 'translate-x-0' : 'translate-x-full'}`}>
-                    <div className={`w-80 h-full ${themeClasses.bgSecondary} ${themeClasses.accentText} text-sm font-sans border-l ${themeClasses.border} flex flex-col`}>
-                        <div className={`px-4 py-3 flex justify-between items-center border-b ${themeClasses.border}`}><span className="font-bold text-base uppercase tracking-widest">{t.sketchDetails}</span><button onClick={() => setIsSidebarOpen(false)}><ChevronRightIcon className="w-5 h-5"/></button></div>
-                        <div className="flex-1 p-4 space-y-6 overflow-y-auto">
-                           <div><h3 className={`font-bold mb-2 text-sm uppercase ${themeClasses.textSecondary}`}>{t.novel}</h3><p className="px-3 py-2 rounded-md bg-black/10">{enhancePlainText(novel.title)}</p></div>
-                           <div><h3 className={`font-bold mb-2 text-sm uppercase ${themeClasses.textSecondary}`}>{t.tags}</h3><div className="flex flex-wrap gap-1.5">{SKETCH_TAG_OPTIONS.map(tag_item => <button key={tag_item} onClick={() => handleTagClick(tag_item)} className={`px-2 py-1 text-xs rounded-full font-semibold ${sketch.tags.includes(tag_item) ? `${themeClasses.accent} ${themeClasses.accentText}` : `${themeClasses.bgTertiary} hover:opacity-80`}`}>{tag_item}</button>)}</div></div>
-                           <div><h3 className={`font-bold mb-2 text-sm uppercase ${themeClasses.textSecondary}`}>{t.actions}</h3><button onClick={() => setIsDeleteConfirmOpen(true)} className="w-full flex items-center space-x-3 text-left px-4 py-3 rounded-lg font-semibold bg-red-700 text-red-100 hover:bg-red-800"><TrashIcon className="w-5 h-5"/><span>{t.deleteSketch}</span></button></div>
-                        </div>
-                    </div>
-                </div>
-                <div className="absolute bottom-0 left-0 w-full flex justify-center pb-4 z-20 pointer-events-none">
-                    <div className="relative pointer-events-auto">
-                        <div className="flex items-center space-x-1 p-1 rounded-full shadow-lg bg-stone-900/70 border border-white/10 backdrop-blur-sm" onMouseDown={e => e.preventDefault()}>
-                            <button onClick={(e) => applyCommand(e, 'bold')} className={`p-2 rounded-full text-white/70 hover:text-white transition-colors ${activeFormats.isBold ? 'text-white bg-white/10' : ''}`}><BoldIcon className="w-5 h-5"/></button>
-                            <button onClick={(e) => applyCommand(e, 'italic')} className={`p-2 rounded-full text-white/70 hover:text-white transition-colors ${activeFormats.isItalic ? 'text-white bg-white/10' : ''}`}><ItalicIcon className="w-5 h-5"/></button>
-                            <div className="w-px h-5 bg-white/20 mx-1" />
-                            <button onClick={(e) => applyBlockFormat(e, 'h1')} className={`p-2 rounded-full text-white/70 hover:text-white transition-colors ${activeFormats.currentBlock === 'h1' ? 'text-white bg-white/10' : ''}`}><H1Icon className="w-5 h-5"/></button>
-                            <button onClick={(e) => applyBlockFormat(e, 'h2')} className={`p-2 rounded-full text-white/70 hover:text-white transition-colors ${activeFormats.currentBlock === 'h2' ? 'text-white bg-white/10' : ''}`}><H2Icon className="w-5 h-5"/></button>
-                            <button onClick={(e) => applyBlockFormat(e, 'h3')} className={`p-2 rounded-full text-white/70 hover:text-white transition-colors ${activeFormats.currentBlock === 'h3' ? 'text-white bg-white/10' : ''}`}><H3Icon className="w-5 h-5"/></button>
-                            <div className="w-px h-5 bg-white/20 mx-1" />
-                            {/* Fixed missing event argument in applyCommand calls below on lines 444 and 445 */}
-                            <button onClick={(e) => applyCommand(e, 'insertUnorderedList')} className={`p-2 rounded-full text-white/70 hover:text-white transition-colors ${activeFormats.isUL ? 'text-white bg-white/10' : ''}`}><ListBulletIcon className="w-5 h-5"/></button>
-                            <button onClick={(e) => applyCommand(e, 'insertOrderedList')} className={`p-2 rounded-full text-white/70 hover:text-white transition-colors ${activeFormats.isOL ? 'text-white bg-white/10' : ''}`}><OrderedListIcon className="w-5 h-5"/></button>
-                            <button onClick={(e) => applyBlockFormat(e, 'blockquote')} className={`p-2 rounded-full text-white/70 hover:text-white transition-colors ${activeFormats.currentBlock === 'blockquote' ? 'text-white bg-white/10' : ''}`}><BlockquoteIcon className="w-5 h-5"/></button>
-                            <div className="w-px h-5 bg-white/20 mx-1" />
-                            <button onClick={() => setIsFindReplaceOpen(true)} className={`p-2 rounded-full text-white/70 hover:text-white transition-colors`}><SearchIcon className="w-5 h-5"/></button>
-                            <div className="w-px h-5 bg-white/20 mx-1" />
-                            <button onClick={(e) => applyCommand(e, 'undo')} className="p-2 rounded-full text-white/70 hover:text-white transition-colors"><UndoIcon className="w-5 h-5"/></button>
-                            <button onClick={(e) => applyCommand(e, 'redo')} className="p-2 rounded-full text-white/70 hover:text-white transition-colors"><RedoIcon className="w-5 h-5"/></button>
-                            <div className="w-px h-5 bg-white/20 mx-1" />
-                            <div className="px-3 text-sm text-white/70 font-sans" aria-live="polite">
-                                {((sketch && sketch.wordCount) || 0).toLocaleString()} {t.wordsCount}
+
+                    <div className="shrink-0 z-20 px-3 pb-3 sm:px-6 sm:pb-5 pointer-events-none">
+                        <div className="mx-auto w-fit max-w-full pointer-events-auto">
+                            <div className={`flex flex-wrap items-center justify-center gap-1 rounded-2xl border ${themeClasses.border} ${themeClasses.bgSecondary}/95 backdrop-blur-xl shadow-xl p-1.5`} onMouseDown={e => e.preventDefault()}>
+                                <div className="flex items-center gap-0.5">
+                                    <button title="Bold" aria-label="Bold" onClick={e => applyCommand(e, 'bold')} className={`p-2.5 rounded-xl hover:opacity-75 ${activeFormats.isBold ? themeClasses.accent : ''} ${activeFormats.isBold ? themeClasses.accentText : ''}`}><BoldIcon className="w-4 h-4"/></button>
+                                    <button title="Italic" aria-label="Italic" onClick={e => applyCommand(e, 'italic')} className={`p-2.5 rounded-xl hover:opacity-75 ${activeFormats.isItalic ? themeClasses.accent : ''} ${activeFormats.isItalic ? themeClasses.accentText : ''}`}><ItalicIcon className="w-4 h-4"/></button>
+                                    <button title="Underline" aria-label="Underline" onClick={e => applyCommand(e, 'underline')} className="px-3 py-2.5 rounded-xl text-sm font-bold underline hover:opacity-75">U</button>
+                                    <button title="Strikethrough" aria-label="Strikethrough" onClick={e => applyCommand(e, 'strikeThrough')} className="px-3 py-2.5 rounded-xl text-sm font-bold line-through hover:opacity-75">S</button>
+                                </div>
+                                <span className={`h-7 w-px ${themeClasses.border} border-l mx-1`} />
+                                <select aria-label="Text style" value={activeFormats.currentBlock} onChange={e => { const format = e.target.value; document.execCommand('formatBlock', false, format); editorRef.current?.focus(); updateActiveFormats(); }} className={`max-w-[116px] rounded-xl px-2 py-2.5 text-xs font-semibold outline-none ${themeClasses.bgTertiary} ${themeClasses.text}`}>
+                                    <option value="p">Paragraph</option><option value="h1">Heading 1</option><option value="h2">Heading 2</option><option value="h3">Heading 3</option><option value="blockquote">Quote</option>
+                                </select>
+                                <div className="flex items-center gap-0.5">
+                                    <button title="Bulleted list" aria-label="Bulleted list" onClick={e => applyCommand(e, 'insertUnorderedList')} className={`p-2.5 rounded-xl hover:opacity-75 ${activeFormats.isUL ? themeClasses.accent : ''}`}><ListBulletIcon className="w-4 h-4"/></button>
+                                    <button title="Numbered list" aria-label="Numbered list" onClick={e => applyCommand(e, 'insertOrderedList')} className={`p-2.5 rounded-xl hover:opacity-75 ${activeFormats.isOL ? themeClasses.accent : ''}`}><OrderedListIcon className="w-4 h-4"/></button>
+                                </div>
+                                <label title="Text colour" className={`relative flex items-center justify-center w-9 h-9 rounded-xl cursor-pointer hover:opacity-75 ${themeClasses.bgTertiary}`}>
+                                    <span className="text-sm font-black">A</span><input aria-label="Text colour" type="color" defaultValue="#6366f1" onChange={e => { document.execCommand('foreColor', false, e.target.value); editorRef.current?.focus(); }} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
+                                </label>
+                                <span className={`h-7 w-px ${themeClasses.border} border-l mx-1`} />
+                                <div className="flex items-center gap-0.5">
+                                    <button title="Find and replace" aria-label="Find and replace" onClick={() => setIsFindReplaceOpen(true)} className="p-2.5 rounded-xl hover:opacity-75"><SearchIcon className="w-4 h-4"/></button>
+                                    <button title="Undo" aria-label="Undo" onClick={e => applyCommand(e, 'undo')} className="p-2.5 rounded-xl hover:opacity-75"><UndoIcon className="w-4 h-4"/></button>
+                                    <button title="Redo" aria-label="Redo" onClick={e => applyCommand(e, 'redo')} className="p-2.5 rounded-xl hover:opacity-75"><RedoIcon className="w-4 h-4"/></button>
+                                </div>
+                                <span className={`hidden sm:block h-7 w-px ${themeClasses.border} border-l mx-1`} />
+                                <span className={`px-3 text-xs font-semibold whitespace-nowrap ${themeClasses.textSecondary}`} aria-live="polite">{((sketch && sketch.wordCount) || 0).toLocaleString()} {t.wordsCount}</span>
                             </div>
                         </div>
                     </div>
-                </div>
+                </main>
+
+                <aside className={`fixed top-0 right-0 h-full w-[min(21rem,88vw)] z-40 border-l ${themeClasses.border} ${themeClasses.bgSecondary} shadow-2xl transition-transform duration-300 ${isSidebarOpen ? 'translate-x-0' : 'translate-x-full'}`}>
+                    <div className={`px-5 py-4 flex justify-between items-center border-b ${themeClasses.border}`}>
+                        <div><p className={`text-[11px] uppercase tracking-[0.16em] font-semibold ${themeClasses.textSecondary}`}>Workspace</p><h2 className="font-bold text-lg">{t.sketchDetails}</h2></div>
+                        <button onClick={() => setIsSidebarOpen(false)} aria-label="Close details" className={`p-2 rounded-xl ${themeClasses.bgTertiary}`}><ChevronRightIcon className="w-5 h-5"/></button>
+                    </div>
+                    <div className="p-5 space-y-7 overflow-y-auto h-[calc(100%-4.5rem)]">
+                        <section><h3 className={`mb-2 text-xs font-bold uppercase tracking-wider ${themeClasses.textSecondary}`}>{t.novel}</h3><p className={`rounded-xl px-3 py-3 ${themeClasses.bgTertiary}`}>{enhancePlainText(novel.title)}</p></section>
+                        <section><div className="flex items-center justify-between mb-3"><h3 className={`text-xs font-bold uppercase tracking-wider ${themeClasses.textSecondary}`}>{t.tags}</h3><span className={`text-xs ${themeClasses.textSecondary}`}>{sketch.tags.length}/6</span></div><div className="flex flex-wrap gap-2">{SKETCH_TAG_OPTIONS.map(tag_item => <button key={tag_item} onClick={() => handleTagClick(tag_item)} className={`px-3 py-1.5 text-xs rounded-full font-semibold border transition-colors ${sketch.tags.includes(tag_item) ? `${themeClasses.accent} ${themeClasses.accentText} border-transparent` : `${themeClasses.bgTertiary} ${themeClasses.textSecondary} ${themeClasses.border} hover:opacity-75`}`}>{tag_item}</button>)}</div></section>
+                        <section><h3 className={`mb-2 text-xs font-bold uppercase tracking-wider ${themeClasses.textSecondary}`}>Document stats</h3><div className={`rounded-xl p-4 ${themeClasses.bgTertiary}`}><p className="text-2xl font-bold tabular-nums">{(sketch.wordCount || 0).toLocaleString()}</p><p className={`text-xs ${themeClasses.textSecondary}`}>{t.wordsCount}</p></div></section>
+                        <section><h3 className={`mb-2 text-xs font-bold uppercase tracking-wider ${themeClasses.textSecondary}`}>{t.actions}</h3><button onClick={() => setIsDeleteConfirmOpen(true)} className="w-full flex items-center gap-3 text-left px-4 py-3 rounded-xl font-semibold bg-red-600/10 text-red-500 hover:bg-red-600/15 transition-colors"><TrashIcon className="w-5 h-5"/><span>{t.deleteSketch}</span></button></section>
+                    </div>
+                </aside>
             </div>
             <FindReplaceModal isOpen={isFindReplaceOpen} onClose={() => setIsFindReplaceOpen(false)} editorRef={editorRef} />
             <ConfirmModal isOpen={isDeleteConfirmOpen} onClose={() => setIsDeleteConfirmOpen(false)} onConfirm={handleDelete} title={t.deleteSketchTitle(sketch.title)} message={t.deleteSketchMessage} />
