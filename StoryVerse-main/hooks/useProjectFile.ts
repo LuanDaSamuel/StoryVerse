@@ -380,6 +380,14 @@ export function useProject() {
             }
         }
         
+        // Notify other tabs only after a successful save. Broadcasting the entire project
+        // on every editor state update forces the browser to structured-clone all chapter
+        // HTML and history repeatedly while the user types.
+        const latestSavedData = projectDataRef.current;
+        if (latestSavedData && broadcastChannelRef.current) {
+            broadcastChannelRef.current.postMessage({ type: 'PROJECT_DATA_REMOTE_UPDATE', data: latestSavedData });
+        }
+
         setSaveStatus('saved');
     } catch (error: any) {
         console.error("Critical Sync Error:", error);
@@ -447,9 +455,6 @@ export function useProject() {
         const newData = typeof updater === 'function' ? updater(prevData) : updater;
         projectDataRef.current = newData;
         isDirtyRef.current = true;
-        if (newData && broadcastChannelRef.current) {
-            broadcastChannelRef.current.postMessage({ type: 'PROJECT_DATA_REMOTE_UPDATE', data: newData });
-        }
         return newData;
     });
     scheduleAutoSave(800);
