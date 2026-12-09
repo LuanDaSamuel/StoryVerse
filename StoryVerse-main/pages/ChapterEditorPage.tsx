@@ -114,6 +114,8 @@ const SketchSidebar = ({ novel, novelIndex, onClose }: { novel: any, novelIndex:
     const t = useTranslations();
     const [selectedSketchId, setSelectedSketchId] = React.useState<string | null>(null);
     const editorRef = React.useRef<HTMLDivElement>(null);
+    const sketchSaveTimeoutRef = React.useRef<number | null>(null);
+    const pendingSketchContentRef = React.useRef<string | null>(null);
 
     const activeSketch = React.useMemo(() => {
         return novel.sketches.find((s: any) => s.id === selectedSketchId) || null;
@@ -142,7 +144,7 @@ const SketchSidebar = ({ novel, novelIndex, onClose }: { novel: any, novelIndex:
         setSelectedSketchId(newSketch.id);
     };
 
-    const updateSketch = (updates: any) => {
+    const updateSketch = React.useCallback((updates: any) => {
         if (!selectedSketchId) return;
         setProjectData((currentData: any) => {
             if (!currentData || !currentData.novels[novelIndex]) return currentData;
@@ -162,7 +164,17 @@ const SketchSidebar = ({ novel, novelIndex, onClose }: { novel: any, novelIndex:
             updatedNovels[novelIndex] = novelToUpdate;
             return { ...currentData, novels: updatedNovels };
         });
-    };
+    }, [selectedSketchId, novelIndex, setProjectData]);
+
+    const flushSketchContent = React.useCallback(() => {
+        if (sketchSaveTimeoutRef.current !== null) {
+            window.clearTimeout(sketchSaveTimeoutRef.current);
+            sketchSaveTimeoutRef.current = null;
+        }
+        const content = pendingSketchContentRef.current;
+        pendingSketchContentRef.current = null;
+        if (content !== null) updateSketch({ content });
+    }, [updateSketch]);
 
     const handleTitleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         updateSketch({ title: e.target.value });
@@ -170,9 +182,17 @@ const SketchSidebar = ({ novel, novelIndex, onClose }: { novel: any, novelIndex:
 
     const handleEditorInput = () => {
         if (!editorRef.current) return;
-        updateSketch({ content: editorRef.current.innerHTML });
+        pendingSketchContentRef.current = editorRef.current.innerHTML;
+        if (sketchSaveTimeoutRef.current !== null) {
+            window.clearTimeout(sketchSaveTimeoutRef.current);
+        }
+        sketchSaveTimeoutRef.current = window.setTimeout(flushSketchContent, 300);
     };
-    
+
+    React.useEffect(() => {
+        return () => flushSketchContent();
+    }, [selectedSketchId, flushSketchContent]);
+
     // Set html content on mount/switch
     React.useEffect(() => {
         if (editorRef.current && activeSketch) {
