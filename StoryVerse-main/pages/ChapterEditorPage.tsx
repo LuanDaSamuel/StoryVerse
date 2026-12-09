@@ -568,9 +568,12 @@ const ChapterEditorPage = () => {
                 const shouldCreateHistory = now.getTime() - new Date(originalChapter.updatedAt).getTime() > FIVE_MINUTES;
 
                 if (shouldCreateHistory) {
+                    // The History page currently displays revision timestamps only.
+                    // Retaining another complete copy of a long chapter here multiplies
+                    // project memory usage, so keep this entry as lightweight metadata.
                     const newHistoryEntry = {
                         timestamp: originalChapter.updatedAt,
-                        content: originalChapter.content,
+                        content: '',
                     };
                     // Cap chapter edit history to 20 entries to prevent infinite memory growth
                     const maxHistoryEntries = 20;
