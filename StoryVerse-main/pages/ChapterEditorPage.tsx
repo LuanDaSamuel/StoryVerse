@@ -499,6 +499,8 @@ const ChapterEditorPage = () => {
     
     const editorRef = React.useRef<HTMLDivElement>(null);
     const editorContentRef = React.useRef<string>("");
+    const inputDebounceTimeout = React.useRef<number | null>(null);
+    const wordCountDebounceTimeout = React.useRef<number | null>(null);
     const scrollContainerRef = React.useRef<HTMLDivElement>(null);
     const toolbarRef = React.useRef<HTMLDivElement>(null);
     
@@ -557,13 +559,6 @@ const ChapterEditorPage = () => {
             const now = new Date();
 
             if (field === 'content') {
-                const plainText = value.replace(/<[^>]*>/g, ' ');
-                let wordCount = 0;
-                const regex = /\S+/g;
-                while (regex.exec(plainText) !== null) {
-                    wordCount++;
-                }
-
                 const FIVE_MINUTES = 5 * 60 * 1000;
                 const shouldCreateHistory = now.getTime() - new Date(originalChapter.updatedAt).getTime() > FIVE_MINUTES;
 
@@ -581,7 +576,7 @@ const ChapterEditorPage = () => {
                     updatedChapter.history = [newHistoryEntry, ...cleanHistory];
                 }
                 
-                updatedChapter = { ...updatedChapter, content: value, wordCount, updatedAt: now.toISOString() };
+                updatedChapter = { ...updatedChapter, content: value, updatedAt: now.toISOString() };
 
             } else {
                  updatedChapter = { ...updatedChapter, title: value };
@@ -594,17 +589,38 @@ const ChapterEditorPage = () => {
         });
     }, [novelIndex, chapterIndex, setProjectData]);
 
-    const inputDebounceTimeout = React.useRef<number | null>(null);
+    const updateChapterWordCount = React.useCallback((content: string) => {
+        if (novelIndex === -1 || chapterIndex === -1) return;
+        const plainText = content.replace(/<[^>]*>/g, ' ');
+        const wordCount = plainText.trim() ? plainText.trim().split(/\s+/u).length : 0;
+
+        setProjectData(currentProjectData => {
+            if (!currentProjectData) return null;
+            const updatedNovels = [...currentProjectData.novels];
+            const currentNovel = updatedNovels[novelIndex];
+            if (!currentNovel || !currentNovel.chapters[chapterIndex]) return currentProjectData;
+
+            const updatedChapters = [...currentNovel.chapters];
+            updatedChapters[chapterIndex] = { ...updatedChapters[chapterIndex], wordCount };
+            updatedNovels[novelIndex] = { ...currentNovel, chapters: updatedChapters };
+            return { ...currentProjectData, novels: updatedNovels };
+        });
+    }, [novelIndex, chapterIndex, setProjectData]);
 
     const flushInputChanges = React.useCallback(() => {
         if (inputDebounceTimeout.current !== null) {
             window.clearTimeout(inputDebounceTimeout.current);
             inputDebounceTimeout.current = null;
         }
+        if (wordCountDebounceTimeout.current !== null) {
+            window.clearTimeout(wordCountDebounceTimeout.current);
+            wordCountDebounceTimeout.current = null;
+        }
         if (editorContentRef.current !== null) {
             updateChapterField('content', editorContentRef.current);
+            updateChapterWordCount(editorContentRef.current);
         }
-    }, [updateChapterField]);
+    }, [updateChapterField, updateChapterWordCount]);
 
     const cleanupEditor = React.useCallback(() => {
         if (!editorRef.current) return;
@@ -1260,10 +1276,21 @@ const ChapterEditorPage = () => {
             window.clearTimeout(inputDebounceTimeout.current);
         }
         inputDebounceTimeout.current = window.setTimeout(() => {
+            inputDebounceTimeout.current = null;
             if (editorContentRef.current !== null) {
                 updateChapterField('content', editorContentRef.current);
             }
         }, 200);
+
+        if (wordCountDebounceTimeout.current !== null) {
+            window.clearTimeout(wordCountDebounceTimeout.current);
+        }
+        wordCountDebounceTimeout.current = window.setTimeout(() => {
+            wordCountDebounceTimeout.current = null;
+            if (editorContentRef.current !== null) {
+                updateChapterWordCount(editorContentRef.current);
+            }
+        }, 700);
     };
 
     const handleCopyContent = React.useCallback(async () => {
