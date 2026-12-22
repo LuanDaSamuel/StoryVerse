@@ -89,7 +89,7 @@ const HomePage = () => {
                 className={`group relative flex flex-col rounded-xl overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl ${themeClasses.bgSecondary}`}
             >
                 <Link to={linkTo} className="flex flex-col flex-1 min-w-0">
-                    <div className={`relative w-full aspect-[3/4] flex-shrink-0 ${themeClasses.bgTertiary}`}>
+                    <div className={`relative w-full aspect-[5/3] sm:aspect-[3/4] flex-shrink-0 ${themeClasses.bgTertiary}`}>
                         {novel.coverImage ? (
                             <img src={novel.coverImage} alt={novel.title} className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" />
                         ) : (
@@ -165,7 +165,7 @@ const HomePage = () => {
                     </div>
                 </div>
 
-                <div className="flex flex-wrap gap-2" role="tablist" aria-label="Novel library views">
+                <div className="flex flex-wrap gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Novel library views">
                     <button type="button" role="tab" aria-selected={view === 'name'} onClick={() => setView('name')} className={tabClass(view === 'name')}>By name</button>
                     <button type="button" role="tab" aria-selected={view === 'tag'} onClick={() => setView('tag')} className={tabClass(view === 'tag')}>By tag</button>
                     <button type="button" role="tab" aria-selected={view === 'starred'} onClick={() => setView('starred')} className={tabClass(view === 'starred')}>
@@ -186,7 +186,7 @@ const HomePage = () => {
                                     <h2 className={`text-lg font-bold ${themeClasses.text}`}>{tag}</h2>
                                     <span className={`text-xs px-2 py-1 rounded-full ${themeClasses.bgTertiary} ${themeClasses.textSecondary}`}>{groupNovels.length}</span>
                                 </div>
-                                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-6">
+                                <div className="grid grid-cols-1 min-[420px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-6">
                                     {groupNovels.map(renderNovelCard)}
                                 </div>
                             </section>
