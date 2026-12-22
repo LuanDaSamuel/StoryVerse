@@ -128,12 +128,12 @@ const SettingsModal = ({ isOpen, onClose }: SettingsModalProps) => {
 
   return ReactDOM.createPortal(
     <>
-      <div className="fixed inset-0 bg-black bg-opacity-60 z-50 flex items-center justify-center p-4 font-sans" onClick={onClose} role="dialog" aria-modal="true">
+      <div className="fixed inset-0 bg-black bg-opacity-60 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 font-sans" onClick={onClose} role="dialog" aria-modal="true">
         <div 
-            className={`w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 rounded-lg shadow-xl ${themeClasses.bgSecondary} ${modalTextColor} border ${themeClasses.border}`} 
+            className={`w-full max-w-lg max-h-[92dvh] sm:max-h-[90vh] overflow-y-auto p-4 sm:p-6 rounded-t-2xl sm:rounded-lg shadow-xl ${themeClasses.bgSecondary} ${modalTextColor} border ${themeClasses.border}`} 
             onClick={(e) => e.stopPropagation()}
         >
-          <div className="flex justify-between items-center mb-6">
+          <div className="sticky top-0 flex justify-between items-center mb-5 pb-2">
             <h2 className={`text-2xl font-bold ${modalTextColor}`}>{t.settings}</h2>
             <button onClick={onClose} className={`p-1 -m-1 rounded-full hover:${themeClasses.bgTertiary}`} aria-label="Close">
               <CloseIcon className="w-6 h-6" />
@@ -158,7 +158,7 @@ const SettingsModal = ({ isOpen, onClose }: SettingsModalProps) => {
             
             <div>
               <h3 className="font-semibold mb-2">{t.theme}</h3>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-3 sm:gap-4">
                 {themeOptions.map(option => (
                   <button key={option.name} onClick={() => handleThemeChange(option.name)} className={`p-3 rounded-lg border-2 transition-all ${getActiveThemeBorderStyle(option.name)}`}>
                     <div className="flex items-center justify-between">
