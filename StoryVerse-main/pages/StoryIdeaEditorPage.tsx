@@ -918,8 +918,8 @@ const StoryIdeaEditorPage = () => {
                     />
                 )}
                 
-                <div ref={scrollContainerRef} className="flex-1 overflow-y-auto relative">
-                     <div className={`sticky top-0 z-10 pt-6 pb-4 ${themeClasses.bg} bg-opacity-80 backdrop-blur-sm border-b ${themeClasses.border} flex items-center justify-between`}>
+                <div ref={scrollContainerRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain relative">
+                     <div className={`sticky top-0 z-30 pt-3 sm:pt-6 pb-3 sm:pb-4 ${themeClasses.bg} bg-opacity-80 backdrop-blur-sm border-b ${themeClasses.border} flex items-center justify-between`}>
                         <div className="flex-1 flex items-center justify-between pl-8 md:pl-16 lg:pl-24">
                             <div className="flex items-center space-x-4">
                                 <button onClick={() => navigate('/demos')} className={`flex items-center space-x-2 ${themeClasses.text} opacity-70 hover:opacity-100`}>
