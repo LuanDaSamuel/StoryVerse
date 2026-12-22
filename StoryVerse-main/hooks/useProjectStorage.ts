@@ -9,7 +9,7 @@ const GAPI_AUTH_TOKEN_KEY = 'storyverse-gapi-auth-token';
 const DRIVE_FILE_ID_KEY = 'storyverse-drive-file-id';
 const USER_PROFILE_KEY = 'storyverse-user-profile';
 const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim() ?? '';
-const API_KEY = 'AIzaSyBZ-CWnQ9-Jm4Y6kRpCXPDRXMH4S-zCVh8';
+const API_KEY = import.meta.env.VITE_GOOGLE_API_KEY?.trim() ?? '';
 const SCOPES = 'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email';
 
 // --- Type definitions ---
@@ -455,6 +455,9 @@ export function useProjectStorage() {
             const timeout = setTimeout(() => reject(new Error("gapi.load timed out")), 5000);
             gapi.load('client', () => { clearTimeout(timeout); resolve(); });
         });
+        if (!API_KEY) {
+            throw new Error('Google Drive API is not configured. Set VITE_GOOGLE_API_KEY to an API key from the same Google Cloud project as VITE_GOOGLE_CLIENT_ID.');
+        }
         await gapi.client.init({ apiKey: API_KEY }).catch((err: any) => {
             console.error("GAPI client init failed:", err);
             throw new Error(`Initialization failed:\n${err.details || 'Unknown error.'}`);
