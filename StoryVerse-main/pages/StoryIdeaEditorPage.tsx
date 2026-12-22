@@ -963,7 +963,7 @@ const StoryIdeaEditorPage = () => {
                         </div>
                     </div>
                     
-                    <div className="px-8 md:px-16 lg:px-24 pt-8 pb-48">
+                    <div className="px-4 sm:px-8 md:px-16 lg:px-24 pt-5 sm:pt-8 pb-48">
                         <input
                             type="text"
                             value={idea.title}
@@ -1099,7 +1099,7 @@ const StoryIdeaEditorPage = () => {
                 </div>
 
                 {/* Pinned Toolbar */}
-                <div className="absolute bottom-0 left-0 w-full flex justify-center pb-4 z-20 pointer-events-none">
+                <div className="sticky bottom-0 left-0 w-full flex justify-center pb-[max(env(safe-area-inset-bottom),8px)] z-20 pointer-events-none">
                     <div ref={toolbarRef} className="relative pointer-events-auto">
                         {isFormatPanelOpen && (
                             <div
@@ -1153,7 +1153,7 @@ const StoryIdeaEditorPage = () => {
                             </div>
                         )}
                         <div
-                            className="flex items-center space-x-1 p-1 rounded-full shadow-lg bg-stone-900/70 border border-white/10 backdrop-blur-sm"
+                            className="flex max-w-[calc(100vw-16px)] items-center space-x-1 p-1 rounded-full shadow-lg bg-stone-900/90 border border-white/10 backdrop-blur-sm overflow-x-auto"
                             onMouseDown={(e) => e.preventDefault()}
                         >
                             <button onClick={() => setIsFormatPanelOpen(p => !p)} className={`p-2 rounded-full text-white/70 hover:text-white transition-colors ${isFormatPanelOpen ? 'text-white bg-white/10' : ''}`}><TextIcon className="w-5 h-5"/></button>
