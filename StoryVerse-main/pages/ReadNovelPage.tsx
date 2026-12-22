@@ -155,7 +155,7 @@ const ReadNovelPage = () => {
             />
 
             <main ref={mainRef} className="h-full overflow-y-auto relative">
-                 <header className={`sticky top-0 z-10 p-4 flex items-center justify-between ${themeClasses.bg} bg-opacity-80 backdrop-blur-sm border-b ${themeClasses.border}`}>
+                 <header className={`sticky top-0 z-10 p-2 sm:p-4 flex items-center justify-between gap-2 ${themeClasses.bg} bg-opacity-80 backdrop-blur-sm border-b ${themeClasses.border}`}>
                      <div className="flex items-center space-x-4">
                         <button onClick={() => setIsChapterListOpen(true)} className={`flex items-center space-x-2 p-2 rounded-md hover:${themeClasses.bgTertiary}`}>
                             <Bars3Icon className={`w-6 h-6 ${themeClasses.text}`} />
@@ -164,12 +164,12 @@ const ReadNovelPage = () => {
                      </div>
                     <button onClick={() => navigate(`/novel/${novelId}`)} className={`flex items-center space-x-2 font-sans ${themeClasses.text} opacity-70 hover:opacity-100`}>
                         <BackIcon className="w-5 h-5" />
-                        <span>{t.backToDetails}</span>
+                        <span className="hidden sm:inline">{t.backToDetails}</span>
                     </button>
                 </header>
                 
                 <article
-                    className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12"
+                    className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 pb-16"
                     style={{ fontSize: `${baseFontSize}px` }}
                 >
                      <section
@@ -178,7 +178,7 @@ const ReadNovelPage = () => {
                     >
                         <div className="text-center mb-12">
                             <h2 className="text-xl font-semibold opacity-70 uppercase tracking-widest">{enhancePlainText(novel.title)}</h2>
-                            <h1 id={`chapter-title-${currentChapter.id}`} className="text-4xl font-bold mt-4">{enhancePlainText(currentChapter.title)}</h1>
+                            <h1 id={`chapter-title-${currentChapter.id}`} className="text-3xl sm:text-4xl font-bold mt-4 break-words">{enhancePlainText(currentChapter.title)}</h1>
                         </div>
                         
                         <div
@@ -186,7 +186,7 @@ const ReadNovelPage = () => {
                             dangerouslySetInnerHTML={{ __html: enhanceHtml(currentChapter.content || '') }}
                         />
 
-                         <div className="mt-16 flex justify-between items-center font-sans">
+                         <div className="mt-12 grid grid-cols-2 gap-3 items-center font-sans">
                             {prevChapter ? (
                                 <Link 
                                     to={`/novel/${novelId}/read/${prevChapter.id}`}
