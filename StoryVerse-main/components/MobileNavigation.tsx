@@ -11,7 +11,6 @@ import {
     SettingsIcon,
     PlusIcon,
     BackIcon,
-    MoreHorizontalIcon,
 } from './Icons';
 
 const MobileNavigation: React.FC = () => {
