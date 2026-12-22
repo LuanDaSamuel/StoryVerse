@@ -141,6 +141,26 @@ function parseTimestampMs(isoOrNull?: string | null): number {
     return Number.isFinite(ms) ? ms : 0;
 }
 
+const describeSignInError = (error: unknown): string => {
+    if (error instanceof Error) return error.message;
+    if (typeof error === 'string') return error;
+
+    if (error && typeof error === 'object') {
+        const details = error as Record<string, unknown>;
+        const message = [details.message, details.error_description, details.details, details.error, details.statusText]
+            .find((value): value is string => typeof value === 'string' && value.trim().length > 0);
+        if (message) return message;
+
+        try {
+            return JSON.stringify(error);
+        } catch {
+            return 'Google returned an unreadable error object.';
+        }
+    }
+
+    return String(error ?? 'Unknown error');
+};
+
 export function useProject() {
   const [projectData, setProjectData] = React.useState<ProjectData | null>(null);
   const [status, setStatus] = React.useState<StorageStatus>('loading');
@@ -609,7 +629,7 @@ export function useProject() {
         }
     } catch (error) {
         console.error("Sign in error:", error);
-        const message = error instanceof Error ? error.message : String(error || 'Unknown error');
+        const message = describeSignInError(error);
         window.alert(`Google sign-in could not finish: ${message}`);
         try {
             await storage.signOut();
