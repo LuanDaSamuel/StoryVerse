@@ -457,7 +457,7 @@ const SketchEditorPage = () => {
                                     <span className={`text-xs font-semibold uppercase tracking-[0.16em] ${themeClasses.textSecondary}`}>Draft page</span>
                                     <span className={`text-xs ${themeClasses.textSecondary}`}>A private space for unfinished writing</span>
                                 </div>
-                                <div className="px-5 sm:px-10 lg:px-16 py-8 sm:py-12">
+                                <div className="px-4 sm:px-10 lg:px-16 py-6 sm:py-12">
                                     <div
                                         ref={editorRef}
                                         contentEditable
@@ -479,8 +479,8 @@ const SketchEditorPage = () => {
                         </div>
                     </div>
 
-                    <div className="shrink-0 z-20 px-3 pb-3 sm:px-6 sm:pb-5 pointer-events-none">
-                        <div className="mx-auto w-fit max-w-full pointer-events-auto">
+                    <div className="sticky bottom-0 shrink-0 z-20 px-2 pb-[max(env(safe-area-inset-bottom),8px)] sm:px-6 sm:pb-5 pointer-events-none">
+                        <div className="mx-auto w-fit max-w-full pointer-events-auto overflow-x-auto">
                             <div className={`flex flex-wrap items-center justify-center gap-1 rounded-2xl border ${themeClasses.border} ${themeClasses.bgSecondary}/95 backdrop-blur-xl shadow-xl p-1.5`}>
                                 <div className="flex items-center gap-0.5">
                                     <button onMouseDown={e => e.preventDefault()} title="Bold" aria-label="Bold" onClick={e => applyCommand(e, 'bold')} className={`p-2.5 rounded-xl hover:opacity-75 ${activeFormats.isBold ? themeClasses.accent : ''} ${activeFormats.isBold ? themeClasses.accentText : ''}`}><BoldIcon className="w-4 h-4"/></button>

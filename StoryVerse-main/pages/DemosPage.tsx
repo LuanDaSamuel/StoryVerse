@@ -438,7 +438,7 @@ const DemosPage = () => {
     const isEmpty = storyIdeas.length === 0 && (viewFolderId !== null || folders.length === 0);
 
     return (
-        <div className={`p-4 sm:p-8 md:p-12 ${themeClasses.bg} min-h-full`}>
+        <div className={`p-3 sm:p-6 md:p-12 pb-8 ${themeClasses.bg} min-h-full`}>
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8 gap-4">
                 <div className="flex items-center space-x-2">
                     {viewFolderId ? (
@@ -451,7 +451,7 @@ const DemosPage = () => {
                     </h1>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex w-full sm:w-auto flex-wrap items-center gap-2">
                     <input
                         type="file"
                         ref={docxInputRef}
@@ -518,7 +518,7 @@ const DemosPage = () => {
             {!viewFolderId && folders.length > 0 && (
                 <div className="mb-8">
                      <h2 className={`text-sm font-bold uppercase tracking-wider mb-4 ${themeClasses.textSecondary}`}>{t.folders}</h2>
-                     <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                     <div className="grid grid-cols-1 min-[420px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
                         {folders.map(folder => {
                             const count = (projectData?.storyIdeas || []).filter(i => i.folderId === folder.id).length;
                             const isDragOver = dragOverFolderId === folder.id;
@@ -547,7 +547,7 @@ const DemosPage = () => {
                                             <p className={`text-xs ${themeClasses.textSecondary}`}>{count} ideas</p>
                                         </div>
                                     </div>
-                                    <div className="flex items-center opacity-0 group-hover:opacity-100 transition-opacity" onClick={e => e.stopPropagation()}>
+                                    <div className="flex items-center opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity" onClick={e => e.stopPropagation()}>
                                         <button 
                                             onClick={() => setFolderToRename(folder)}
                                             className={`p-1.5 rounded-full hover:bg-black/10 ${themeClasses.textSecondary}`}
@@ -588,7 +588,7 @@ const DemosPage = () => {
                         {viewFolderId ? 'Ideas' : 'Unsorted Ideas'}
                     </h2>
                 )}
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6">
                     {storyIdeas.map(idea => (
                         <div
                             key={idea.id}

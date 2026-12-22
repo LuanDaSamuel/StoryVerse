@@ -639,18 +639,18 @@ const NovelDetailPage = () => {
     };
 
     return (
-        <div className={`p-4 sm:p-8 md:p-12 ${themeClasses.bg} min-h-full`}>
+        <div className={`p-3 sm:p-6 md:p-12 ${themeClasses.bg} min-h-full pb-10`}>
             <button onClick={() => navigate('/')} className={`flex items-center space-x-2 mb-8 ${themeClasses.text} opacity-70 hover:opacity-100`}>
                 <BackIcon className="w-5 h-5" />
                 <span>{t.backTo} {t.homePage}</span>
             </button>
 
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-8">
                 {/* Left Column */}
                 <div className="lg:col-span-1 space-y-8">
-                    <div className={`p-6 rounded-lg ${themeClasses.bgSecondary}`}>
+                    <div className={`p-4 sm:p-6 rounded-xl ${themeClasses.bgSecondary}`}>
                         <h2 className={`text-xl font-bold mb-4 ${themeClasses.accentText}`}>{t.coverImage}</h2>
-                        <div className="relative w-full aspect-[3/4]">
+                        <div className="relative w-full max-w-[220px] sm:max-w-none mx-auto aspect-[3/4]">
                             {novel.coverImage ? (
                                 <img src={novel.coverImage} alt="Cover" className="w-full h-full object-cover rounded-md" />
                             ) : (
