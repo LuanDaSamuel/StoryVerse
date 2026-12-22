@@ -8,6 +8,7 @@ import { TabProvider, TabContext } from './contexts/TabContext';
 import { TabBar } from './components/TabBar';
 import WelcomeScreen from './components/WelcomeScreen';
 import Sidebar from './components/Sidebar';
+import MobileNavigation from './components/MobileNavigation';
 
 import HomePage from './pages/HomePage';
 import CreateNovelPage from './pages/CreateNovelPage';
@@ -104,22 +105,28 @@ const MainWorkspaceLayout = ({
     const isAnySidebarOpen = isDesktopSidebarOpen || isMobileSidebarOpen;
 
     return (
-        <div className={`flex flex-col h-screen overflow-hidden ${themeClasses.bg} ${themeClasses.text}`}>
-            {/* Top Workspace Tab Bar */}
-            <TabBar onToggleSidebar={toggleSidebar} />
+        <div className={`flex h-screen flex-col overflow-hidden ${themeClasses.bg} ${themeClasses.text}`}>
+            {/* Desktop workspace chrome remains unchanged; phones use their own navigation shell. */}
+            <div className="hidden md:block">
+                <TabBar onToggleSidebar={toggleSidebar} />
+            </div>
+            <MobileNavigation />
 
-            <div className="flex flex-1 min-h-0 overflow-hidden relative">
+            <div className="relative flex min-h-0 flex-1 overflow-hidden">
                 {/* Backdrop Overlay when Sidebar is Open (Auto-closes when clicking anywhere outside) */}
                 {!isSidebarPermanentlyHidden && isAnySidebarOpen && (
-                    <div 
-                        className="fixed inset-0 bg-black/50 z-30 transition-opacity animate-fade-in"
-                        onClick={closeSidebar}
-                        aria-hidden="true"
-                    />
+                    <div className="hidden md:block">
+                        <div
+                            className="fixed inset-0 bg-black/50 z-30 transition-opacity animate-fade-in"
+                            onClick={closeSidebar}
+                            aria-hidden="true"
+                        />
+                    </div>
                 )}
                 
                 {/* Auto-Hiding Drawer Sidebar */}
                 {!isSidebarPermanentlyHidden && (
+                    <div className="hidden md:block">
                     <div 
                         className={`fixed inset-y-0 left-0 z-40 transition-transform duration-300 ease-in-out shadow-2xl ${
                             isAnySidebarOpen ? 'translate-x-0' : '-translate-x-full'
@@ -127,10 +134,11 @@ const MainWorkspaceLayout = ({
                     >
                         <Sidebar onLinkClick={closeSidebar} />
                     </div>
+                    </div>
                 )}
                 
                 <main 
-                    className="flex-1 min-h-0 overflow-y-auto relative"
+                    className="relative min-h-0 flex-1 overflow-y-auto pb-3 md:pb-0"
                     onClick={() => {
                         if (isAnySidebarOpen) {
                             closeSidebar();
