@@ -531,6 +531,29 @@ const ChapterEditorPage = () => {
         try { return window.localStorage.getItem('storyverse-editor-toolbar-position') === 'floating' ? 'floating' : 'left'; }
         catch { return 'left'; }
     });
+    const [toolbarKeyboardInset, setToolbarKeyboardInset] = React.useState(0);
+
+    // Keep the mobile toolbar immediately above the on-screen keyboard.
+    // Desktop positioning remains controlled by the existing toolbar preference.
+    React.useEffect(() => {
+        const viewport = window.visualViewport;
+        if (!viewport) return;
+
+        const updateKeyboardInset = () => {
+            const inset = Math.max(0, window.innerHeight - (viewport.height + viewport.offsetTop));
+            setToolbarKeyboardInset(inset > 100 ? inset : 0);
+        };
+
+        updateKeyboardInset();
+        viewport.addEventListener('resize', updateKeyboardInset);
+        viewport.addEventListener('scroll', updateKeyboardInset);
+        window.addEventListener('resize', updateKeyboardInset);
+        return () => {
+            viewport.removeEventListener('resize', updateKeyboardInset);
+            viewport.removeEventListener('scroll', updateKeyboardInset);
+            window.removeEventListener('resize', updateKeyboardInset);
+        };
+    }, []);
     const [isFindReplaceOpen, setIsFindReplaceOpen] = React.useState(false);
     const [isChapterListModalOpen, setIsChapterListModalOpen] = React.useState(false);
     const [isFormatPanelOpen, setIsFormatPanelOpen] = React.useState(false);
@@ -1690,8 +1713,11 @@ const ChapterEditorPage = () => {
                 </div>
 
                 {/* Pinned Toolbar */}
-                <div className={`${isSketchSidebarOpen && toolbarPosition === 'left' ? 'fixed left-4 top-1/2 -translate-y-1/2 z-50' : 'absolute bottom-0 left-0 w-full flex justify-center pb-4 z-20'} pointer-events-none`}>
-                    <div ref={toolbarRef} className="relative pointer-events-auto">
+                <div
+                    style={{ ['--mobile-keyboard-inset' as any]: `${toolbarKeyboardInset}px` }}
+                    className={`fixed bottom-[calc(var(--mobile-keyboard-inset)_+_env(safe-area-inset-bottom,0px))] left-0 right-0 z-50 flex justify-center px-2 pb-2 pointer-events-none md:${isSketchSidebarOpen && toolbarPosition === 'left' ? 'fixed md:left-4 md:right-auto md:top-1/2 md:bottom-auto md:-translate-y-1/2 md:px-0 md:pb-0 md:w-auto' : 'absolute md:bottom-0 md:left-0 md:right-auto md:top-auto md:translate-y-0 md:pb-4 md:px-0'}`}
+                >
+                    <div ref={toolbarRef} className="relative max-w-full pointer-events-auto">
                         {isFormatPanelOpen && (
                             <div
                                 className={`${isSketchSidebarOpen && toolbarPosition === 'left' ? 'absolute left-full bottom-0 ml-2' : 'absolute bottom-full mb-2'} p-4 rounded-lg shadow-lg bg-stone-900/90 border border-white/10 backdrop-blur-sm w-[320px] max-h-[70vh] overflow-y-auto`}
@@ -1741,7 +1767,7 @@ const ChapterEditorPage = () => {
                             </div>
                         )}
                         <div
-                            className={`flex ${isSketchSidebarOpen && toolbarPosition === 'left' ? 'flex-col space-y-1' : 'flex-row space-x-1'} items-center p-1 rounded-2xl shadow-lg bg-stone-900/80 border border-white/10 backdrop-blur-sm`}
+                            className={`flex max-w-[calc(100vw-16px)] overflow-x-auto overscroll-x-contain ${isSketchSidebarOpen && toolbarPosition === 'left' ? 'flex-col space-y-1' : 'flex-row space-x-1'} items-center p-1 rounded-2xl shadow-lg bg-stone-900/90 border border-white/10 backdrop-blur-sm md:max-w-none md:overflow-visible`}
                             onMouseDown={(e) => e.preventDefault()}
                         >
                             <button onClick={() => setToolbarPosition(p => p === 'left' ? 'floating' : 'left')} title={toolbarPosition === 'left' ? 'Use floating toolbar' : 'Pin toolbar to left'} className="p-2 rounded-full text-white/70 hover:text-white transition-colors"><Bars3Icon className="w-5 h-5"/></button>
