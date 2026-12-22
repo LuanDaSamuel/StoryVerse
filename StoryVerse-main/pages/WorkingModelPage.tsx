@@ -456,8 +456,8 @@ const WorkingModelPage = () => {
     return (
         <div className={`h-full absolute inset-0 flex flex-col ${themeClasses.bg} ${themeClasses.text}`}>
             {/* Unified Top Toolbar */}
-            <div className={`p-4 border-b ${themeClasses.border} ${themeClasses.bgSecondary} flex items-center justify-between`}>
-                <div className="flex items-center space-x-2">
+            <div className={`p-2 sm:p-4 border-b ${themeClasses.border} ${themeClasses.bgSecondary} flex items-center justify-between gap-2`}>
+                <div className="flex min-w-0 items-center gap-0.5 sm:gap-2 overflow-x-auto">
                     <button onClick={() => applyCommand('bold')} className={`p-2 rounded hover:bg-black/10 transition-colors`} title="Bold">
                         <BoldIcon className="w-5 h-5"/>
                     </button>
@@ -490,7 +490,7 @@ const WorkingModelPage = () => {
                 </div>
             </div>
             
-            <div className="flex-1 flex overflow-hidden">
+            <div className="flex-1 flex flex-col md:flex-row overflow-y-auto md:overflow-hidden">
                 <Pane 
                     data={leftPane} 
                     onSetData={setLeftPane} 
@@ -501,7 +501,7 @@ const WorkingModelPage = () => {
                 />
                 
                 {/* Divider */}
-                <div className={`w-px ${themeClasses.border} bg-current opacity-20`} />
+                <div className={`h-px w-full md:h-auto md:w-px shrink-0 ${themeClasses.border} bg-current opacity-20`} />
                 
                 <Pane 
                     data={rightPane} 
