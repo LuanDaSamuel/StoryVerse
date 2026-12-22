@@ -116,11 +116,12 @@ const MainWorkspaceLayout = ({
                 {/* Backdrop Overlay when Sidebar is Open (Auto-closes when clicking anywhere outside) */}
                 {!isSidebarPermanentlyHidden && isAnySidebarOpen && (
                     <div className="hidden md:block">
-                    <div 
-                        className="fixed inset-0 bg-black/50 z-30 transition-opacity animate-fade-in"
-                        onClick={closeSidebar}
-                        aria-hidden="true"
-                    />
+                        <div
+                            className="fixed inset-0 bg-black/50 z-30 transition-opacity animate-fade-in"
+                            onClick={closeSidebar}
+                            aria-hidden="true"
+                        />
+                    </div>
                 )}
                 
                 {/* Auto-Hiding Drawer Sidebar */}
