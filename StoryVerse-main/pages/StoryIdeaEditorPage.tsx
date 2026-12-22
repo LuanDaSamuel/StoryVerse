@@ -223,6 +223,26 @@ const StoryIdeaEditorPage = () => {
     const editorContentRef = React.useRef<string>("");
     const scrollContainerRef = React.useRef<HTMLDivElement>(null);
     const toolbarRef = React.useRef<HTMLDivElement>(null);
+    const [toolbarKeyboardInset, setToolbarKeyboardInset] = React.useState(0);
+
+    // Keep the idea editor toolbar above the Android/iOS keyboard.
+    React.useEffect(() => {
+        const viewport = window.visualViewport;
+        if (!viewport) return;
+        const updateKeyboardInset = () => {
+            const inset = Math.max(0, window.innerHeight - (viewport.height + viewport.offsetTop));
+            setToolbarKeyboardInset(inset > 100 ? inset : 0);
+        };
+        updateKeyboardInset();
+        viewport.addEventListener('resize', updateKeyboardInset);
+        viewport.addEventListener('scroll', updateKeyboardInset);
+        window.addEventListener('resize', updateKeyboardInset);
+        return () => {
+            viewport.removeEventListener('resize', updateKeyboardInset);
+            viewport.removeEventListener('scroll', updateKeyboardInset);
+            window.removeEventListener('resize', updateKeyboardInset);
+        };
+    }, []);
 
     const [isSidebarOpen, setIsSidebarOpen] = React.useState(false);
     const [isOutlineOpen, setIsOutlineOpen] = React.useState(false); // New State for Outline Sidebar
@@ -908,7 +928,7 @@ const StoryIdeaEditorPage = () => {
 
     return (
         <>
-            <div className={`flex h-full font-serif ${themeClasses.bg} ${themeClasses.text}`}>
+            <div className={`flex h-full min-h-0 flex-col md:flex-row overflow-hidden font-serif ${themeClasses.bg} ${themeClasses.text}`}>
                 {/* Backdrop for sidebars */}
                 {(isSidebarOpen || isOutlineOpen) && (
                     <div
@@ -918,7 +938,7 @@ const StoryIdeaEditorPage = () => {
                     />
                 )}
                 
-                <div ref={scrollContainerRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain relative">
+                <div ref={scrollContainerRef} className="relative w-full min-w-0 min-h-0 flex-1 overflow-y-auto overscroll-contain">
                      <div className={`sticky top-0 z-30 pt-3 sm:pt-6 pb-3 sm:pb-4 ${themeClasses.bg} bg-opacity-80 backdrop-blur-sm border-b ${themeClasses.border} flex items-center justify-between`}>
                         <div className="flex-1 flex items-center justify-between pl-8 md:pl-16 lg:pl-24">
                             <div className="flex items-center space-x-4">
@@ -963,7 +983,7 @@ const StoryIdeaEditorPage = () => {
                         </div>
                     </div>
                     
-                    <div className="px-4 sm:px-8 md:px-16 lg:px-24 pt-5 sm:pt-8 pb-48">
+                    <div className="px-4 sm:px-8 md:px-16 lg:px-24 pt-5 sm:pt-8" style={{ paddingBottom: `${192 + toolbarKeyboardInset}px` }}>
                         <input
                             type="text"
                             value={idea.title}
@@ -1099,8 +1119,8 @@ const StoryIdeaEditorPage = () => {
                 </div>
 
                 {/* Pinned Toolbar */}
-                <div className="sticky bottom-0 left-0 w-full flex justify-center pb-[max(env(safe-area-inset-bottom),8px)] z-20 pointer-events-none">
-                    <div ref={toolbarRef} className="relative pointer-events-auto">
+                <div style={{ ['--mobile-keyboard-inset' as any]: `${toolbarKeyboardInset}px` }} className="fixed bottom-[calc(var(--mobile-keyboard-inset)_+_env(safe-area-inset-bottom,0px))] left-0 right-0 z-50 flex justify-center px-2 pb-2 pointer-events-none md:absolute md:bottom-0 md:left-0 md:right-0 md:px-0 md:pb-4">
+                    <div ref={toolbarRef} className="relative max-w-full pointer-events-auto">
                         {isFormatPanelOpen && (
                             <div
                                 className="absolute bottom-full mb-2 p-4 rounded-lg shadow-lg bg-stone-900/80 border border-white/10 backdrop-blur-sm w-[320px]"
