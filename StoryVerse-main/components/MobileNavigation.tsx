@@ -20,7 +20,7 @@ const MobileNavigation: React.FC = () => {
     const [moreOpen, setMoreOpen] = React.useState(false);
     const [settingsOpen, setSettingsOpen] = React.useState(false);
 
-    const isEditorRoute = /^\/novel\/[^/]+\/(edit|read)\//.test(location.pathname)
+    const isEditorRoute = /^\/novel\/[^/]+\/(edit|read)(?:\/|$)/.test(location.pathname)
         || /^\/idea\/[^/]+\/edit$/.test(location.pathname)
         || /^\/novel\/[^/]+\/sketch\/[^/]+\/edit$/.test(location.pathname)
         || location.pathname === '/working-model';
@@ -40,7 +40,7 @@ const MobileNavigation: React.FC = () => {
 
     return (
         <>
-            <header className={`md:hidden z-20 flex h-14 shrink-0 items-center justify-between border-b px-4 ${themeClasses.bgSecondary} ${themeClasses.border} ${themeClasses.text}`}>
+            {!isEditorRoute && <header className={`md:hidden z-20 flex h-14 shrink-0 items-center justify-between border-b px-4 ${themeClasses.bgSecondary} ${themeClasses.border} ${themeClasses.text}`}>
                 <div className="flex min-w-0 items-center gap-3">
                     {isEditorRoute && (
                         <button
@@ -65,7 +65,7 @@ const MobileNavigation: React.FC = () => {
                         <PlusIcon className="h-5 w-5" />
                     </button>
                 )}
-            </header>
+            </header>}
 
             {!isEditorRoute && (
                 <nav aria-label="Mobile navigation" className={`md:hidden z-30 grid shrink-0 grid-cols-4 border-t px-2 pb-[max(env(safe-area-inset-bottom),8px)] pt-2 ${themeClasses.bgSecondary} ${themeClasses.border}`}>
