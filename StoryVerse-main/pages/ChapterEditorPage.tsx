@@ -114,6 +114,8 @@ const SketchSidebar = ({ novel, novelIndex, onClose }: { novel: any, novelIndex:
     const t = useTranslations();
     const [selectedSketchId, setSelectedSketchId] = React.useState<string | null>(null);
     const editorRef = React.useRef<HTMLDivElement>(null);
+    const sketchSaveTimeoutRef = React.useRef<number | null>(null);
+    const pendingSketchContentRef = React.useRef<string | null>(null);
 
     const activeSketch = React.useMemo(() => {
         return novel.sketches.find((s: any) => s.id === selectedSketchId) || null;
@@ -142,7 +144,7 @@ const SketchSidebar = ({ novel, novelIndex, onClose }: { novel: any, novelIndex:
         setSelectedSketchId(newSketch.id);
     };
 
-    const updateSketch = (updates: any) => {
+    const updateSketch = React.useCallback((updates: any) => {
         if (!selectedSketchId) return;
         setProjectData((currentData: any) => {
             if (!currentData || !currentData.novels[novelIndex]) return currentData;
@@ -162,7 +164,17 @@ const SketchSidebar = ({ novel, novelIndex, onClose }: { novel: any, novelIndex:
             updatedNovels[novelIndex] = novelToUpdate;
             return { ...currentData, novels: updatedNovels };
         });
-    };
+    }, [selectedSketchId, novelIndex, setProjectData]);
+
+    const flushSketchContent = React.useCallback(() => {
+        if (sketchSaveTimeoutRef.current !== null) {
+            window.clearTimeout(sketchSaveTimeoutRef.current);
+            sketchSaveTimeoutRef.current = null;
+        }
+        const content = pendingSketchContentRef.current;
+        pendingSketchContentRef.current = null;
+        if (content !== null) updateSketch({ content });
+    }, [updateSketch]);
 
     const handleTitleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         updateSketch({ title: e.target.value });
@@ -170,9 +182,17 @@ const SketchSidebar = ({ novel, novelIndex, onClose }: { novel: any, novelIndex:
 
     const handleEditorInput = () => {
         if (!editorRef.current) return;
-        updateSketch({ content: editorRef.current.innerHTML });
+        pendingSketchContentRef.current = editorRef.current.innerHTML;
+        if (sketchSaveTimeoutRef.current !== null) {
+            window.clearTimeout(sketchSaveTimeoutRef.current);
+        }
+        sketchSaveTimeoutRef.current = window.setTimeout(flushSketchContent, 300);
     };
-    
+
+    React.useEffect(() => {
+        return () => flushSketchContent();
+    }, [selectedSketchId, flushSketchContent]);
+
     // Set html content on mount/switch
     React.useEffect(() => {
         if (editorRef.current && activeSketch) {
@@ -499,6 +519,8 @@ const ChapterEditorPage = () => {
     
     const editorRef = React.useRef<HTMLDivElement>(null);
     const editorContentRef = React.useRef<string>("");
+    const inputDebounceTimeout = React.useRef<number | null>(null);
+    const wordCountDebounceTimeout = React.useRef<number | null>(null);
     const scrollContainerRef = React.useRef<HTMLDivElement>(null);
     const toolbarRef = React.useRef<HTMLDivElement>(null);
     
@@ -557,13 +579,6 @@ const ChapterEditorPage = () => {
             const now = new Date();
 
             if (field === 'content') {
-                const plainText = value.replace(/<[^>]*>/g, ' ');
-                let wordCount = 0;
-                const regex = /\S+/g;
-                while (regex.exec(plainText) !== null) {
-                    wordCount++;
-                }
-
                 const FIVE_MINUTES = 5 * 60 * 1000;
                 const shouldCreateHistory = now.getTime() - new Date(originalChapter.updatedAt).getTime() > FIVE_MINUTES;
 
@@ -581,7 +596,7 @@ const ChapterEditorPage = () => {
                     updatedChapter.history = [newHistoryEntry, ...cleanHistory];
                 }
                 
-                updatedChapter = { ...updatedChapter, content: value, wordCount, updatedAt: now.toISOString() };
+                updatedChapter = { ...updatedChapter, content: value, updatedAt: now.toISOString() };
 
             } else {
                  updatedChapter = { ...updatedChapter, title: value };
@@ -594,17 +609,38 @@ const ChapterEditorPage = () => {
         });
     }, [novelIndex, chapterIndex, setProjectData]);
 
-    const inputDebounceTimeout = React.useRef<number | null>(null);
+    const updateChapterWordCount = React.useCallback((content: string) => {
+        if (novelIndex === -1 || chapterIndex === -1) return;
+        const plainText = content.replace(/<[^>]*>/g, ' ');
+        const wordCount = plainText.trim() ? plainText.trim().split(/\s+/u).length : 0;
+
+        setProjectData(currentProjectData => {
+            if (!currentProjectData) return null;
+            const updatedNovels = [...currentProjectData.novels];
+            const currentNovel = updatedNovels[novelIndex];
+            if (!currentNovel || !currentNovel.chapters[chapterIndex]) return currentProjectData;
+
+            const updatedChapters = [...currentNovel.chapters];
+            updatedChapters[chapterIndex] = { ...updatedChapters[chapterIndex], wordCount };
+            updatedNovels[novelIndex] = { ...currentNovel, chapters: updatedChapters };
+            return { ...currentProjectData, novels: updatedNovels };
+        });
+    }, [novelIndex, chapterIndex, setProjectData]);
 
     const flushInputChanges = React.useCallback(() => {
         if (inputDebounceTimeout.current !== null) {
             window.clearTimeout(inputDebounceTimeout.current);
             inputDebounceTimeout.current = null;
         }
+        if (wordCountDebounceTimeout.current !== null) {
+            window.clearTimeout(wordCountDebounceTimeout.current);
+            wordCountDebounceTimeout.current = null;
+        }
         if (editorContentRef.current !== null) {
             updateChapterField('content', editorContentRef.current);
+            updateChapterWordCount(editorContentRef.current);
         }
-    }, [updateChapterField]);
+    }, [updateChapterField, updateChapterWordCount]);
 
     const cleanupEditor = React.useCallback(() => {
         if (!editorRef.current) return;
@@ -1260,10 +1296,21 @@ const ChapterEditorPage = () => {
             window.clearTimeout(inputDebounceTimeout.current);
         }
         inputDebounceTimeout.current = window.setTimeout(() => {
+            inputDebounceTimeout.current = null;
             if (editorContentRef.current !== null) {
                 updateChapterField('content', editorContentRef.current);
             }
         }, 200);
+
+        if (wordCountDebounceTimeout.current !== null) {
+            window.clearTimeout(wordCountDebounceTimeout.current);
+        }
+        wordCountDebounceTimeout.current = window.setTimeout(() => {
+            wordCountDebounceTimeout.current = null;
+            if (editorContentRef.current !== null) {
+                updateChapterWordCount(editorContentRef.current);
+            }
+        }, 700);
     };
 
     const handleCopyContent = React.useCallback(async () => {
