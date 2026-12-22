@@ -609,7 +609,13 @@ export function useProject() {
         }
     } catch (error) {
         console.error("Sign in error:", error);
-        await storage.signOut();
+        const message = error instanceof Error ? error.message : String(error || 'Unknown error');
+        window.alert(`Google sign-in could not finish: ${message}`);
+        try {
+            await storage.signOut();
+        } catch (signOutError) {
+            console.error("Could not clear the failed Google session:", signOutError);
+        }
         resetState();
         setStatus('welcome');
     }
