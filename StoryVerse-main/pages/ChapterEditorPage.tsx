@@ -1586,13 +1586,13 @@ const ChapterEditorPage = () => {
                         </div>
                     </div>
                     
-                    <div className="px-8 md:px-16 lg:px-24 pt-8 pb-48">
+                    <div className="px-4 sm:px-8 md:px-16 lg:px-24 pt-5 sm:pt-8" style={{ paddingBottom: `${192 + toolbarKeyboardInset}px` }}>
                         <input
                             type="text"
                             value={chapter.title}
                             onChange={(e) => updateChapterField('title', e.target.value)}
                             placeholder={t.chapterTitlePlaceholder}
-                            className="text-4xl font-bold bg-transparent outline-none w-full mb-8"
+                            className="text-2xl sm:text-4xl font-bold bg-transparent outline-none w-full mb-6 sm:mb-8"
                         />
                         <div
                             ref={editorRef}
