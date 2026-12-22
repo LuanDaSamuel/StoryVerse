@@ -8,7 +8,7 @@ export const DRIVE_PROJECT_FILENAME = 'StoryVerse-Project.json';
 const GAPI_AUTH_TOKEN_KEY = 'storyverse-gapi-auth-token';
 const DRIVE_FILE_ID_KEY = 'storyverse-drive-file-id';
 const USER_PROFILE_KEY = 'storyverse-user-profile';
-const CLIENT_ID = '54041417021-36ab4qaddnugncdodmpbafss1rjvttak.apps.googleusercontent.com';
+const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim() ?? '';
 const API_KEY = 'AIzaSyBZ-CWnQ9-Jm4Y6kRpCXPDRXMH4S-zCVh8';
 const SCOPES = 'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email';
 
@@ -95,6 +95,9 @@ export function useProjectStorage() {
     const gisErrorCallbackRef = React.useRef<((error: any) => void) | null>(null);
 
     const initTokenClientOnce = React.useCallback(() => {
+        if (!CLIENT_ID) {
+            throw new Error('Google Drive sign-in is not configured. Set VITE_GOOGLE_CLIENT_ID to your Google Web OAuth client ID.');
+        }
         if (!tokenClientRef.current && typeof google !== 'undefined' && google.accounts?.oauth2) {
             tokenClientRef.current = google.accounts.oauth2.initTokenClient({
                 client_id: CLIENT_ID,
