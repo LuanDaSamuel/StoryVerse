@@ -20,7 +20,7 @@ const MobileNavigation: React.FC = () => {
     const [moreOpen, setMoreOpen] = React.useState(false);
     const [settingsOpen, setSettingsOpen] = React.useState(false);
 
-    const isEditorRoute = /^\/novel\/[^/]+\/(edit|read)\//.test(location.pathname)
+    const isEditorRoute = /^\\/novel\\/[^/]+\\/(edit|read)(?:\\/|$)/.test(location.pathname)
         || /^\/idea\/[^/]+\/edit$/.test(location.pathname)
         || /^\/novel\/[^/]+\/sketch\/[^/]+\/edit$/.test(location.pathname)
         || location.pathname === '/working-model';
