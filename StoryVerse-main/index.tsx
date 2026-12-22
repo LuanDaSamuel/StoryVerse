@@ -16,3 +16,13 @@ root.render(
         </ErrorBoundary>
     </React.StrictMode>
 );
+
+// Register the installable app shell in production. The service worker only
+// caches same-origin static assets; Google APIs and project data stay network-only.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch((error) => {
+      console.warn('StoryVerse service worker registration failed:', error);
+    });
+  });
+}
