@@ -96,15 +96,15 @@ const SketchesPage = () => {
     };
 
     return (
-        <div className={`p-8 md:p-12 ${themeClasses.bg} min-h-full`}>
+        <div className={`p-3 sm:p-6 md:p-12 pb-8 ${themeClasses.bg} min-h-full`}>
             <div className="flex flex-col gap-5 mb-8">
-                <div className="flex flex-wrap items-end justify-between gap-4">
+                <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
                     <div>
                         <p className={`text-xs font-bold uppercase tracking-[0.18em] ${themeClasses.textSecondary}`}>Your creative workspace</p>
                         <h1 className={`text-3xl md:text-4xl font-bold mt-1 ${themeClasses.text}`}>{t.sketches}</h1>
                         <p className={`mt-2 text-sm ${themeClasses.textSecondary}`}>Collect scene drafts, character notes, and loose ideas in one place.</p>
                     </div>
-                    <button onClick={() => setIsCreatingSketch(true)} className={`inline-flex items-center gap-2 px-5 py-3 font-semibold rounded-xl shadow-sm ${themeClasses.accent} ${themeClasses.accentText} hover:opacity-90 disabled:opacity-50 transition-opacity`} disabled={novels.length === 0} title={novels.length === 0 ? t.createNovelFirst : t.createNewSketch}>
+                    <button onClick={() => setIsCreatingSketch(true)} className={`w-full sm:w-auto justify-center inline-flex items-center gap-2 px-5 py-3 font-semibold rounded-xl shadow-sm ${themeClasses.accent} ${themeClasses.accentText} hover:opacity-90 disabled:opacity-50 transition-opacity`} disabled={novels.length === 0} title={novels.length === 0 ? t.createNovelFirst : t.createNewSketch}>
                         <PlusIcon className="w-5 h-5" /><span>{t.newSketch}</span>
                     </button>
                 </div>
@@ -133,7 +133,7 @@ const SketchesPage = () => {
                     <p className={`mt-1 text-sm ${themeClasses.textSecondary}`}>Try another title, novel name, or tag.</p>
                 </div>
             ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-5">
                     {filteredSketches.map(sketch => (
                         <div 
                             key={sketch.id} 
