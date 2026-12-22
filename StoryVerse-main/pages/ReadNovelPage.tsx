@@ -145,7 +145,7 @@ const ReadNovelPage = () => {
     const nextChapter = chapterIndex < novel.chapters.length - 1 ? novel.chapters[chapterIndex + 1] : null;
     
     return (
-        <div className={`h-full font-serif ${themeClasses.bg} ${themeClasses.text}`}>
+        <div className={`h-full min-h-0 overflow-hidden font-serif ${themeClasses.bg} ${themeClasses.text}`}>
              <ChapterListModal 
                 isOpen={isChapterListOpen} 
                 onClose={() => setIsChapterListOpen(false)} 
@@ -154,8 +154,8 @@ const ReadNovelPage = () => {
                 themeClasses={themeClasses}
             />
 
-            <main ref={mainRef} className="h-full overflow-y-auto relative">
-                 <header className={`sticky top-0 z-10 p-2 sm:p-4 flex items-center justify-between gap-2 ${themeClasses.bg} bg-opacity-80 backdrop-blur-sm border-b ${themeClasses.border}`}>
+            <main ref={mainRef} className="h-full min-h-0 overflow-y-auto overscroll-contain relative">
+                 <header className={`sticky top-0 z-30 shrink-0 p-2 sm:p-4 flex items-center justify-between gap-2 ${themeClasses.bg} bg-opacity-80 backdrop-blur-sm border-b ${themeClasses.border}`}>
                      <div className="flex items-center space-x-4">
                         <button onClick={() => setIsChapterListOpen(true)} className={`flex items-center space-x-2 p-2 rounded-md hover:${themeClasses.bgTertiary}`}>
                             <Bars3Icon className={`w-6 h-6 ${themeClasses.text}`} />
