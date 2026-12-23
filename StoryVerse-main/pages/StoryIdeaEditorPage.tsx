@@ -246,7 +246,6 @@ const StoryIdeaEditorPage = () => {
         document.addEventListener('selectionchange', handleSelection);
         return () => document.removeEventListener('selectionchange', handleSelection);
     }, [captureEditorSelection]);
-    const savedEditorRangeRef = React.useRef<Range | null>(null);
     const editorContentRef = React.useRef<string>("");
     const scrollContainerRef = React.useRef<HTMLDivElement>(null);
     const toolbarRef = React.useRef<HTMLDivElement>(null);
