@@ -114,6 +114,7 @@ const SketchSidebar = ({ novel, novelIndex, onClose, onEditorRefChange }: { nove
     const t = useTranslations();
     const [selectedSketchId, setSelectedSketchId] = React.useState<string | null>(null);
     const editorRef = React.useRef<HTMLDivElement>(null);
+    const savedEditorRangeRef = React.useRef<Range | null>(null);
     const sketchSaveTimeoutRef = React.useRef<number | null>(null);
     const pendingSketchContentRef = React.useRef<string | null>(null);
 
@@ -794,6 +795,32 @@ const ChapterEditorPage = () => {
 
     const getActiveEditor = React.useCallback(() => activeEditorRef.current || editorRef.current, []);
 
+    const captureEditorSelection = React.useCallback(() => {
+        const activeEditor = getActiveEditor();
+        const selection = window.getSelection();
+        if (activeEditor && selection?.rangeCount && selection.anchorNode && activeEditor.contains(selection.anchorNode)) {
+            savedEditorRangeRef.current = selection.getRangeAt(0).cloneRange();
+        }
+    }, [getActiveEditor]);
+
+    const restoreEditorSelection = React.useCallback(() => {
+        const activeEditor = getActiveEditor();
+        const savedRange = savedEditorRangeRef.current;
+        if (!activeEditor || !savedRange || !activeEditor.contains(savedRange.commonAncestorContainer)) return false;
+        activeEditor.focus();
+        const selection = window.getSelection();
+        if (!selection) return false;
+        selection.removeAllRanges();
+        selection.addRange(savedRange);
+        return true;
+    }, [getActiveEditor]);
+
+    React.useEffect(() => {
+        const handleSelection = () => captureEditorSelection();
+        document.addEventListener('selectionchange', handleSelection);
+        return () => document.removeEventListener('selectionchange', handleSelection);
+    }, [captureEditorSelection]);
+
     React.useEffect(() => {
         if (!isSketchSidebarOpen) activeEditorRef.current = editorRef.current;
     }, [isSketchSidebarOpen, chapterId]);
@@ -896,19 +923,21 @@ const ChapterEditorPage = () => {
     const applyAndSaveFormat = React.useCallback((formatAction: () => void) => {
         const activeEditor = getActiveEditor();
         if (!activeEditor) return;
-        
+
+        // Restore the last range captured inside the editor after a toolbar tap/selection.
+        restoreEditorSelection();
         formatAction();
-        
+
         cleanupEditor(activeEditor);
 
         const event = new Event('input', { bubbles: true, cancelable: true });
         activeEditor.dispatchEvent(event);
         
         activeEditor.focus();
-        
+        captureEditorSelection();
         handleSelectionChange();
 
-    }, [handleSelectionChange, cleanupEditor, getActiveEditor]);
+    }, [handleSelectionChange, cleanupEditor, getActiveEditor, restoreEditorSelection, captureEditorSelection]);
 
     const applyCommand = (command: string, value?: string) => {
         applyAndSaveFormat(() => document.execCommand(command, false, value));
@@ -1355,6 +1384,37 @@ const ChapterEditorPage = () => {
         }
     }, []);
 
+    const handleEditorBeforeInput = (e: React.FormEvent<HTMLDivElement>) => {
+        const inputEvent = e.nativeEvent as InputEvent;
+        const quote = inputEvent.data;
+        if (inputEvent.inputType !== 'insertText' || (quote !== '"' && quote !== "'")) return;
+
+        const editor = e.currentTarget;
+        const selection = window.getSelection();
+        if (!selection?.rangeCount) return;
+        const range = selection.getRangeAt(0);
+        const before = document.createRange();
+        before.selectNodeContents(editor);
+        before.setEnd(range.startContainer, range.startOffset);
+        const precedingText = before.toString();
+        const lastChar = precedingText.slice(-1);
+        const openingContext = !lastChar || /[\\s\\[\\(\\{]/.test(lastChar);
+        let replacement = quote === '"'
+            ? (openingContext ? '“' : '”')
+            : (/[a-zA-Z\\u00C0-\\u017F]/.test(lastChar) ? '’' : (openingContext ? '‘' : '’'));
+
+        e.preventDefault();
+        range.deleteContents();
+        const quoteNode = document.createTextNode(replacement);
+        range.insertNode(quoteNode);
+        range.setStartAfter(quoteNode);
+        range.collapse(true);
+        selection.removeAllRanges();
+        selection.addRange(range);
+        savedEditorRangeRef.current = range.cloneRange();
+        editor.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+
     const handleEditorInput = (e: React.FormEvent<HTMLDivElement>) => {
         const newHTML = e.currentTarget.innerHTML;
         editorContentRef.current = newHTML;
@@ -1623,6 +1683,7 @@ const ChapterEditorPage = () => {
                             spellCheck={true}
                             suppressContentEditableWarning
                             onInput={handleEditorInput}
+                            onBeforeInput={handleEditorBeforeInput}
                             onKeyDown={handleKeyDown}
                             onKeyUp={handleKeyUp}
                             onPaste={handlePaste}
@@ -1791,7 +1852,7 @@ const ChapterEditorPage = () => {
                         )}
                         <div
                             className={`flex max-w-[calc(100vw-16px)] overflow-x-auto overscroll-x-contain ${isSketchSidebarOpen && toolbarPosition === 'left' ? 'flex-col space-y-1' : 'flex-row space-x-1'} items-center p-1 rounded-2xl shadow-lg bg-stone-900/90 border border-white/10 backdrop-blur-sm md:max-w-none md:overflow-visible`}
-                            onMouseDown={(e) => e.preventDefault()}
+                            onPointerDown={() => captureEditorSelection()}
                         >
                             <button onClick={() => setToolbarPosition(p => p === 'left' ? 'floating' : 'left')} title={toolbarPosition === 'left' ? 'Use floating toolbar' : 'Pin toolbar to left'} className="p-2 rounded-full text-white/70 hover:text-white transition-colors"><Bars3Icon className="w-5 h-5"/></button>
                             <button onClick={() => setIsFormatPanelOpen(p => !p)} className={`p-2 rounded-full text-white/70 hover:text-white transition-colors ${isFormatPanelOpen ? 'text-white bg-white/10' : ''}`}><TextIcon className="w-5 h-5"/></button>
