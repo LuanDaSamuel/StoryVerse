@@ -10,7 +10,7 @@ const DRIVE_FILE_ID_KEY = 'storyverse-drive-file-id';
 const USER_PROFILE_KEY = 'storyverse-user-profile';
 const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim() ?? '';
 const API_KEY = import.meta.env.VITE_GOOGLE_API_KEY?.trim() ?? '';
-const SCOPES = 'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email';
+const SCOPES = 'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/drive.appdata https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email';
 
 // --- Type definitions ---
 declare const google: any;
@@ -122,7 +122,9 @@ export function useProjectStorage() {
             gapi.client.setToken('');
         }
         await idbDel(GAPI_AUTH_TOKEN_KEY);
-        await idbDel(DRIVE_FILE_ID_KEY);
+        // Keep the project ID so reconnecting can resume the same cloud project.
+        // If a different Google account is used, Drive will reject the stale ID and
+        // loadFromDrive will clear it before searching that account's files.
         await idbDel(USER_PROFILE_KEY);
         driveFileIdRef.current = null;
         driveFileModifiedTimeRef.current = null;
@@ -221,7 +223,6 @@ export function useProjectStorage() {
             body: JSON.stringify({
                 name: DRIVE_PROJECT_FILENAME,
                 mimeType: 'application/json',
-                parents: ['appDataFolder']
             })
         });
 
@@ -346,7 +347,7 @@ export function useProjectStorage() {
             try {
                 const fileMetadata = await gapi.client.request({
                     path: `https://www.googleapis.com/drive/v3/files/${storedFileId}`,
-                    params: { fields: 'id, name, trashed, modifiedTime' }
+                    params: { fields: 'id, name, trashed, modifiedTime, parents' }
                 });
 
                 if (fileMetadata.result && !fileMetadata.result.trashed) {
@@ -354,6 +355,15 @@ export function useProjectStorage() {
                         path: `https://www.googleapis.com/drive/v3/files/${storedFileId}`,
                         params: { alt: 'media' }
                     });
+                    const isPrivateAppDataFile = (fileMetadata.result.parents || []).includes('appDataFolder');
+                    if (isPrivateAppDataFile) {
+                        // Move legacy private appDataFolder projects into visible My Drive
+                        // so users can inspect Drive version history and use the same file
+                        // across devices. Keep the old private file as a safety copy.
+                        const migrated = await createOnDrive(contentResponse.result);
+                        console.log(`Migrated legacy app-data project to visible Drive file: ${migrated.fileId}`);
+                        return { name: migrated.name, data: contentResponse.result };
+                    }
                     driveFileIdRef.current = storedFileId;
                     driveFileModifiedTimeRef.current = fileMetadata.result.modifiedTime;
                     console.log(`Successfully loaded file from stored ID.`);
@@ -363,17 +373,42 @@ export function useProjectStorage() {
                     await idbDel(DRIVE_FILE_ID_KEY);
                 }
             } catch (error: any) {
-                 if (error.status === 404) {
-                    console.error("Failed to load file from stored ID, it was not found. Clearing ID.", error);
-                 } else {
-                    console.error("An error occurred loading from stored ID. Clearing ID.", error);
+                 if (error.status !== 404) {
+                    // Permission/auth errors must not be mistaken for a missing file.
+                    console.error("An error occurred loading the stored Drive project.", error);
+                    throw error;
                  }
+                 console.warn("Stored Drive file ID was not found. Clearing it and searching by name.", error);
                  await idbDel(DRIVE_FILE_ID_KEY);
-                 throw error;
+                 driveFileIdRef.current = null;
+                 driveFileModifiedTimeRef.current = null;
             }
         }
 
-        console.log("Searching for the most recent project file by name on Google Drive...");
+        console.log("Searching for the project in legacy app data and visible Google Drive...");
+        // Older StoryVerse releases stored this file in appDataFolder. Search it first
+        // and migrate it, preserving the original as a backup.
+        const legacyResponse = await gapi.client.request({
+            path: 'https://www.googleapis.com/drive/v3/files',
+            params: {
+                q: `name='${DRIVE_PROJECT_FILENAME}' and trashed=false`,
+                fields: 'files(id, name, modifiedTime)',
+                orderBy: 'modifiedTime desc',
+                pageSize: 1,
+                spaces: 'appDataFolder'
+            }
+        });
+        if (legacyResponse.result.files && legacyResponse.result.files.length > 0) {
+            const legacyFile = legacyResponse.result.files[0];
+            const legacyContent = await gapi.client.request({
+                path: `https://www.googleapis.com/drive/v3/files/${legacyFile.id}`,
+                params: { alt: 'media' }
+            });
+            const migrated = await createOnDrive(legacyContent.result);
+            console.log(`Migrated legacy app-data project to visible Drive file: ${migrated.fileId}`);
+            return { name: migrated.name, data: legacyContent.result };
+        }
+
         const listResponse = await gapi.client.request({
             path: 'https://www.googleapis.com/drive/v3/files',
             params: {
