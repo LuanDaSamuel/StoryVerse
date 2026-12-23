@@ -861,7 +861,7 @@ const StoryIdeaEditorPage = () => {
         before.setEnd(range.startContainer, range.startOffset);
         const precedingText = before.toString();
         const lastChar = precedingText.slice(-1);
-        const openingContext = !lastChar || /[\\s\\[\\(\\{]/.test(lastChar);
+        const openingContext = !lastChar || /[\s\[\(\{]/.test(lastChar);
         let replacement = quote === '"'
             ? (openingContext ? '“' : '”')
             : (/[a-zA-Z\\u00C0-\\u017F]/.test(lastChar) ? '’' : (openingContext ? '‘' : '’'));
