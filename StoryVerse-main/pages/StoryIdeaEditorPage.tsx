@@ -220,6 +220,33 @@ const StoryIdeaEditorPage = () => {
     const t = useTranslations();
     
     const editorRef = React.useRef<HTMLDivElement>(null);
+    const savedEditorRangeRef = React.useRef<Range | null>(null);
+    const captureEditorSelection = React.useCallback(() => {
+        const editor = editorRef.current;
+        const selection = window.getSelection();
+        if (editor && selection?.rangeCount && selection.anchorNode && editor.contains(selection.anchorNode)) {
+            savedEditorRangeRef.current = selection.getRangeAt(0).cloneRange();
+        }
+    }, []);
+
+    const restoreEditorSelection = React.useCallback(() => {
+        const editor = editorRef.current;
+        const savedRange = savedEditorRangeRef.current;
+        if (!editor || !savedRange || !editor.contains(savedRange.commonAncestorContainer)) return false;
+        editor.focus();
+        const selection = window.getSelection();
+        if (!selection) return false;
+        selection.removeAllRanges();
+        selection.addRange(savedRange);
+        return true;
+    }, []);
+
+    React.useEffect(() => {
+        const handleSelection = () => captureEditorSelection();
+        document.addEventListener('selectionchange', handleSelection);
+        return () => document.removeEventListener('selectionchange', handleSelection);
+    }, [captureEditorSelection]);
+    const savedEditorRangeRef = React.useRef<Range | null>(null);
     const editorContentRef = React.useRef<string>("");
     const scrollContainerRef = React.useRef<HTMLDivElement>(null);
     const toolbarRef = React.useRef<HTMLDivElement>(null);
@@ -514,13 +541,16 @@ const StoryIdeaEditorPage = () => {
 
     const applyAndSaveFormat = React.useCallback((formatAction: () => void) => {
         if (!editorRef.current) return;
+        // Restore the editor range after focus has moved to a mobile toolbar control.
+        restoreEditorSelection();
         formatAction();
         cleanupEditor();
         const event = new Event('input', { bubbles: true, cancelable: true });
         editorRef.current.dispatchEvent(event);
         editorRef.current.focus();
+        captureEditorSelection();
         handleSelectionChange();
-    }, [handleSelectionChange, cleanupEditor]);
+    }, [handleSelectionChange, cleanupEditor, restoreEditorSelection, captureEditorSelection]);
 
     const applyCommand = (command: string, value?: string) => {
         applyAndSaveFormat(() => document.execCommand(command, false, value));
@@ -818,6 +848,37 @@ const StoryIdeaEditorPage = () => {
         }
     };
 
+    const handleEditorBeforeInput = (e: React.FormEvent<HTMLDivElement>) => {
+        const inputEvent = e.nativeEvent as InputEvent;
+        const quote = inputEvent.data;
+        if (inputEvent.inputType !== 'insertText' || (quote !== '"' && quote !== "'")) return;
+
+        const editor = e.currentTarget;
+        const selection = window.getSelection();
+        if (!selection?.rangeCount) return;
+        const range = selection.getRangeAt(0);
+        const before = document.createRange();
+        before.selectNodeContents(editor);
+        before.setEnd(range.startContainer, range.startOffset);
+        const precedingText = before.toString();
+        const lastChar = precedingText.slice(-1);
+        const openingContext = !lastChar || /[\\s\\[\\(\\{]/.test(lastChar);
+        let replacement = quote === '"'
+            ? (openingContext ? '“' : '”')
+            : (/[a-zA-Z\\u00C0-\\u017F]/.test(lastChar) ? '’' : (openingContext ? '‘' : '’'));
+
+        e.preventDefault();
+        range.deleteContents();
+        const quoteNode = document.createTextNode(replacement);
+        range.insertNode(quoteNode);
+        range.setStartAfter(quoteNode);
+        range.collapse(true);
+        selection.removeAllRanges();
+        selection.addRange(range);
+        savedEditorRangeRef.current = range.cloneRange();
+        editor.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+
     const handleEditorInput = (e: React.FormEvent<HTMLDivElement>) => {
         const newHTML = e.currentTarget.innerHTML;
         editorContentRef.current = newHTML;
@@ -1020,6 +1081,7 @@ const StoryIdeaEditorPage = () => {
                             spellCheck={true}
                             suppressContentEditableWarning
                             onInput={handleEditorInput}
+                            onBeforeInput={handleEditorBeforeInput}
                             onKeyDown={handleKeyDown}
                             onPaste={handlePaste}
                             onBlur={() => {
@@ -1196,7 +1258,7 @@ const StoryIdeaEditorPage = () => {
                         )}
                         <div
                             className="flex max-w-[calc(100vw-16px)] items-center space-x-1 p-1 rounded-full shadow-lg bg-stone-900/90 border border-white/10 backdrop-blur-sm overflow-x-auto"
-                            onMouseDown={(e) => e.preventDefault()}
+                            onPointerDown={() => captureEditorSelection()}
                         >
                             <button onClick={() => setIsFormatPanelOpen(p => !p)} className={`p-2 rounded-full text-white/70 hover:text-white transition-colors ${isFormatPanelOpen ? 'text-white bg-white/10' : ''}`}><TextIcon className="w-5 h-5"/></button>
                             <button onClick={() => applyCommand('bold')} className={`p-2 rounded-full text-white/70 hover:text-white transition-colors ${activeFormats.isBold ? 'text-white bg-white/10' : ''}`}><BoldIcon className="w-5 h-5"/></button>
