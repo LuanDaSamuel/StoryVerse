@@ -878,7 +878,10 @@ const StoryIdeaEditorPage = () => {
     const editorStyle = React.useMemo(() => {
         const baseFontSize = projectData?.settings?.baseFontSize || 18;
         const style: React.CSSProperties = {
-            fontSize: `${baseFontSize}px`
+            fontSize: `${baseFontSize}px`,
+            // Explicitly set the default family on the editable surface so Android's
+            // contentEditable keyboard input inherits the same font as desktop.
+            fontFamily: fontOptions[0].value,
         };
 
         if (theme === 'book') {
