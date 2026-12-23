@@ -948,8 +948,39 @@ const ChapterEditorPage = () => {
     };
     
     const applyFont = (fontValue: string) => {
-        const fontName = fontOptions.find(f => f.value === fontValue)?.name || 'serif';
-        applyAndSaveFormat(() => document.execCommand('fontName', false, fontName));
+        applyAndSaveFormat(() => {
+            const editor = getActiveEditor();
+            const selection = window.getSelection();
+            if (!editor || !selection) return;
+            const savedRange = savedEditorRangeRef.current;
+            const range = selection.rangeCount && editor.contains(selection.anchorNode)
+                ? selection.getRangeAt(0)
+                : savedRange;
+            if (!range || !editor.contains(range.commonAncestorContainer)) return;
+
+            // Use an explicit CSS span instead of execCommand('fontName'):
+            // Android WebView/Chrome handles CSS font-family more consistently.
+            const fontSpan = document.createElement('span');
+            fontSpan.style.fontFamily = fontValue;
+            if (range.collapsed) {
+                fontSpan.appendChild(document.createTextNode('\u200B'));
+                range.insertNode(fontSpan);
+                const caret = document.createRange();
+                caret.setStart(fontSpan.firstChild as Text, 1);
+                caret.collapse(true);
+                selection.removeAllRanges();
+                selection.addRange(caret);
+                savedEditorRangeRef.current = caret.cloneRange();
+            } else {
+                fontSpan.appendChild(range.extractContents());
+                range.insertNode(fontSpan);
+                const appliedRange = document.createRange();
+                appliedRange.selectNodeContents(fontSpan);
+                selection.removeAllRanges();
+                selection.addRange(appliedRange);
+                savedEditorRangeRef.current = appliedRange.cloneRange();
+            }
+        });
     };
 
     const applyColor = (color: string) => {
@@ -1401,7 +1432,7 @@ const ChapterEditorPage = () => {
         const openingContext = !lastChar || /[\s\[\(\{]/.test(lastChar);
         let replacement = quote === '"'
             ? (openingContext ? '“' : '”')
-            : (/[a-zA-Z\\u00C0-\\u017F]/.test(lastChar) ? '’' : (openingContext ? '‘' : '’'));
+            : (/[a-zA-Z\u00C0-\u017F]/.test(lastChar) ? '’' : (openingContext ? '‘' : '’'));
 
         e.preventDefault();
         range.deleteContents();
@@ -1852,7 +1883,7 @@ const ChapterEditorPage = () => {
                         )}
                         <div
                             className={`flex max-w-[calc(100vw-16px)] overflow-x-auto overscroll-x-contain ${isSketchSidebarOpen && toolbarPosition === 'left' ? 'flex-col space-y-1' : 'flex-row space-x-1'} items-center p-1 rounded-2xl shadow-lg bg-stone-900/90 border border-white/10 backdrop-blur-sm md:max-w-none md:overflow-visible`}
-                            onPointerDown={() => captureEditorSelection()}
+                            onPointerDown={() => captureEditorSelection()} onTouchStart={() => captureEditorSelection()}
                         >
                             <button onClick={() => setToolbarPosition(p => p === 'left' ? 'floating' : 'left')} title={toolbarPosition === 'left' ? 'Use floating toolbar' : 'Pin toolbar to left'} className="p-2 rounded-full text-white/70 hover:text-white transition-colors"><Bars3Icon className="w-5 h-5"/></button>
                             <button onClick={() => setIsFormatPanelOpen(p => !p)} className={`p-2 rounded-full text-white/70 hover:text-white transition-colors ${isFormatPanelOpen ? 'text-white bg-white/10' : ''}`}><TextIcon className="w-5 h-5"/></button>

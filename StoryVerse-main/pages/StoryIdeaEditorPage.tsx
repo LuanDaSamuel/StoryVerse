@@ -560,8 +560,39 @@ const StoryIdeaEditorPage = () => {
     };
     
     const applyFont = (fontValue: string) => {
-        const fontName = fontOptions.find(f => f.value === fontValue)?.name || 'serif';
-        applyAndSaveFormat(() => document.execCommand('fontName', false, fontName));
+        applyAndSaveFormat(() => {
+            const editor = editorRef.current;
+            const selection = window.getSelection();
+            if (!editor || !selection) return;
+            const savedRange = savedEditorRangeRef.current;
+            const range = selection.rangeCount && editor.contains(selection.anchorNode)
+                ? selection.getRangeAt(0)
+                : savedRange;
+            if (!range || !editor.contains(range.commonAncestorContainer)) return;
+
+            // Use an explicit CSS span instead of execCommand('fontName'):
+            // Android WebView/Chrome handles CSS font-family more consistently.
+            const fontSpan = document.createElement('span');
+            fontSpan.style.fontFamily = fontValue;
+            if (range.collapsed) {
+                fontSpan.appendChild(document.createTextNode('\u200B'));
+                range.insertNode(fontSpan);
+                const caret = document.createRange();
+                caret.setStart(fontSpan.firstChild as Text, 1);
+                caret.collapse(true);
+                selection.removeAllRanges();
+                selection.addRange(caret);
+                savedEditorRangeRef.current = caret.cloneRange();
+            } else {
+                fontSpan.appendChild(range.extractContents());
+                range.insertNode(fontSpan);
+                const appliedRange = document.createRange();
+                appliedRange.selectNodeContents(fontSpan);
+                selection.removeAllRanges();
+                selection.addRange(appliedRange);
+                savedEditorRangeRef.current = appliedRange.cloneRange();
+            }
+        });
     };
 
     const applyColor = (color: string) => {
@@ -864,7 +895,7 @@ const StoryIdeaEditorPage = () => {
         const openingContext = !lastChar || /[\s\[\(\{]/.test(lastChar);
         let replacement = quote === '"'
             ? (openingContext ? '“' : '”')
-            : (/[a-zA-Z\\u00C0-\\u017F]/.test(lastChar) ? '’' : (openingContext ? '‘' : '’'));
+            : (/[a-zA-Z\u00C0-\u017F]/.test(lastChar) ? '’' : (openingContext ? '‘' : '’'));
 
         e.preventDefault();
         range.deleteContents();
@@ -1257,7 +1288,7 @@ const StoryIdeaEditorPage = () => {
                         )}
                         <div
                             className="flex max-w-[calc(100vw-16px)] items-center space-x-1 p-1 rounded-full shadow-lg bg-stone-900/90 border border-white/10 backdrop-blur-sm overflow-x-auto"
-                            onPointerDown={() => captureEditorSelection()}
+                            onPointerDown={() => captureEditorSelection()} onTouchStart={() => captureEditorSelection()}
                         >
                             <button onClick={() => setIsFormatPanelOpen(p => !p)} className={`p-2 rounded-full text-white/70 hover:text-white transition-colors ${isFormatPanelOpen ? 'text-white bg-white/10' : ''}`}><TextIcon className="w-5 h-5"/></button>
                             <button onClick={() => applyCommand('bold')} className={`p-2 rounded-full text-white/70 hover:text-white transition-colors ${activeFormats.isBold ? 'text-white bg-white/10' : ''}`}><BoldIcon className="w-5 h-5"/></button>
