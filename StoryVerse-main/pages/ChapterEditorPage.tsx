@@ -114,7 +114,6 @@ const SketchSidebar = ({ novel, novelIndex, onClose, onEditorRefChange }: { nove
     const t = useTranslations();
     const [selectedSketchId, setSelectedSketchId] = React.useState<string | null>(null);
     const editorRef = React.useRef<HTMLDivElement>(null);
-    const savedEditorRangeRef = React.useRef<Range | null>(null);
     const sketchSaveTimeoutRef = React.useRef<number | null>(null);
     const pendingSketchContentRef = React.useRef<string | null>(null);
 
@@ -519,6 +518,7 @@ const ChapterEditorPage = () => {
     const t = useTranslations();
     
     const editorRef = React.useRef<HTMLDivElement>(null);
+    const savedEditorRangeRef = React.useRef<Range | null>(null);
     const activeEditorRef = React.useRef<HTMLDivElement>(null);
     const editorContentRef = React.useRef<string>("");
     const inputDebounceTimeout = React.useRef<number | null>(null);
