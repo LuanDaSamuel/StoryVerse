@@ -656,6 +656,25 @@ const StoryIdeaEditorPage = () => {
 
         const range = selection.getRangeAt(0);
 
+        // Convert three consecutive periods into one ellipsis as the user types.
+        if (e.key === '.' && range.collapsed && range.startContainer.nodeType === Node.TEXT_NODE) {
+            const textNode = range.startContainer as Text;
+            const offset = range.startOffset;
+            const textBeforeCaret = textNode.textContent || '';
+            if (offset >= 2 && textBeforeCaret.slice(offset - 2, offset) === '..') {
+                e.preventDefault();
+                range.setStart(textNode, offset - 2);
+                range.setEnd(textNode, offset);
+                range.deleteContents();
+                range.insertNode(document.createTextNode('…'));
+                range.collapse(false);
+                selection.removeAllRanges();
+                selection.addRange(range);
+                editorRef.current?.dispatchEvent(new Event('input', { bubbles: true }));
+                return;
+            }
+        }
+
         if (e.key === '"' || e.key === "'") {
             e.preventDefault();
             const openQuote = e.key === '"' ? '“' : '‘';
