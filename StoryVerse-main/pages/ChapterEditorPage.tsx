@@ -1831,7 +1831,7 @@ const ChapterEditorPage = () => {
                 {/* Pinned Toolbar */}
                 <div
                     style={{ ['--mobile-keyboard-inset' as any]: `${toolbarKeyboardInset}px` }}
-                    className={`fixed bottom-[calc(var(--mobile-keyboard-inset)_+_env(safe-area-inset-bottom,0px))] left-0 right-0 z-50 flex justify-center px-2 pb-2 pointer-events-none md:${isSketchSidebarOpen && toolbarPosition === 'left' ? 'fixed md:left-4 md:right-auto md:top-1/2 md:bottom-auto md:-translate-y-1/2 md:px-0 md:pb-0 md:w-auto' : 'absolute md:bottom-0 md:left-0 md:right-auto md:top-auto md:translate-y-0 md:pb-4 md:px-0'}`}
+                    className={`fixed bottom-[calc(var(--mobile-keyboard-inset)_+_env(safe-area-inset-bottom,0px))] left-0 right-0 z-50 flex justify-center px-2 pb-2 pointer-events-none md:${isSketchSidebarOpen && toolbarPosition === 'left' ? 'fixed md:left-4 md:right-auto md:top-1/2 md:bottom-auto md:-translate-y-1/2 md:px-0 md:pb-0 md:w-auto' : 'absolute md:bottom-0 md:left-0 md:right-0 md:top-auto md:translate-y-0 md:pb-4 md:px-0'}`}
                 >
                     <div ref={toolbarRef} className="relative max-w-full pointer-events-auto">
                         {isFormatPanelOpen && (
