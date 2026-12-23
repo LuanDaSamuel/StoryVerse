@@ -1892,16 +1892,16 @@ const ChapterEditorPage = () => {
                             <button onClick={() => setIsFormatPanelOpen(p => !p)} className={`p-2 rounded-full text-white/70 hover:text-white transition-colors ${isFormatPanelOpen ? 'text-white bg-white/10' : ''}`}><TextIcon className="w-5 h-5"/></button>
                             <button onClick={() => applyCommand('bold')} className={`p-2 rounded-full text-white/70 hover:text-white transition-colors ${activeFormats.isBold ? 'text-white bg-white/10' : ''}`}><BoldIcon className="w-5 h-5"/></button>
                             <button onClick={() => applyCommand('italic')} className={`p-2 rounded-full text-white/70 hover:text-white transition-colors ${activeFormats.isItalic ? 'text-white bg-white/10' : ''}`}><ItalicIcon className="w-5 h-5"/></button>
-                            <div className="w-px h-5 bg-white/20 mx-1"></div>
+                            <div className={`${isSketchSidebarOpen && toolbarPosition === 'left' ? 'w-5 h-px my-1' : 'w-px h-5 mx-1'} bg-white/20 shrink-0`}></div>
                             <button onClick={() => applyCommand('insertUnorderedList')} className={`p-2 rounded-full text-white/70 hover:text-white transition-colors ${activeFormats.isUL ? 'text-white bg-white/10' : ''}`}><ListBulletIcon className="w-5 h-5"/></button>
                             <button onClick={() => applyCommand('insertOrderedList')} className={`p-2 rounded-full text-white/70 hover:text-white transition-colors ${activeFormats.isOL ? 'text-white bg-white/10' : ''}`}><OrderedListIcon className="w-5 h-5"/></button>
                             <button onClick={() => applyParagraphStyle('blockquote')} className={`p-2 rounded-full text-white/70 hover:text-white transition-colors ${currentFormat.paragraphStyle === 'blockquote' ? 'text-white bg-white/10' : ''}`}><BlockquoteIcon className="w-5 h-5"/></button>
-                            <div className="w-px h-5 bg-white/20 mx-1"></div>
+                            <div className={`${isSketchSidebarOpen && toolbarPosition === 'left' ? 'w-5 h-px my-1' : 'w-px h-5 mx-1'} bg-white/20 shrink-0`}></div>
                             <button onClick={() => setIsFindReplaceOpen(true)} className={`p-2 rounded-full text-white/70 hover:text-white transition-colors`}><SearchIcon className="w-5 h-5"/></button>
-                            <div className="w-px h-5 bg-white/20 mx-1"></div>
+                            <div className={`${isSketchSidebarOpen && toolbarPosition === 'left' ? 'w-5 h-px my-1' : 'w-px h-5 mx-1'} bg-white/20 shrink-0`}></div>
                             <button onClick={() => applyCommand('undo')} className={`p-2 rounded-full text-white/70 hover:text-white transition-colors`}><UndoIcon className="w-5 h-5"/></button>
                             <button onClick={() => applyCommand('redo')} className={`p-2 rounded-full text-white/70 hover:text-white transition-colors`}><RedoIcon className="w-5 h-5"/></button>
-                            <div className="w-px h-5 bg-white/20 mx-1"></div>
+                            <div className={`${isSketchSidebarOpen && toolbarPosition === 'left' ? 'w-5 h-px my-1' : 'w-px h-5 mx-1'} bg-white/20 shrink-0`}></div>
                             <div className="px-3 text-sm text-white/70 font-sans" aria-live="polite">
                                 {(isSketchSidebarOpen && activeEditorRef.current ? (activeEditorRef.current.innerText.trim().match(/\S+/g) || []).length : ((chapter && chapter.wordCount) || 0)).toLocaleString()} {t.wordsCount}
                             </div>
