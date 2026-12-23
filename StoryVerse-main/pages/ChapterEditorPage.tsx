@@ -1418,7 +1418,7 @@ const ChapterEditorPage = () => {
     const handleEditorBeforeInput = (e: React.FormEvent<HTMLDivElement>) => {
         const inputEvent = e.nativeEvent as InputEvent;
         const quote = inputEvent.data;
-        if (inputEvent.inputType !== 'insertText' || (quote !== '"' && quote !== "'")) return;
+        if (!['insertText', 'insertReplacementText'].includes(inputEvent.inputType) || (quote !== '"' && quote !== "'")) return;
 
         const editor = e.currentTarget;
         const selection = window.getSelection();
