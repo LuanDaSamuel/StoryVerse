@@ -1701,6 +1701,7 @@ const ChapterEditorPage = () => {
                     </div>
                     
                     <div className="px-4 sm:px-8 md:px-16 lg:px-24 pt-5 sm:pt-8" style={{ paddingBottom: `${192 + toolbarKeyboardInset}px` }}>
+                        <style>{'@media (max-width: 767px) { .mobile-native-font-editor, .mobile-native-font-editor * { font-family: system-ui, sans-serif !important; } }'}</style>
                         <input
                             type="text"
                             value={chapter.title}
@@ -1722,7 +1723,7 @@ const ChapterEditorPage = () => {
                                 cleanupEditor();
                                 flushInputChanges();
                             }}
-                            className="w-full leading-relaxed outline-none story-content"
+                            className="w-full leading-relaxed outline-none story-content mobile-native-font-editor"
                             style={editorStyle}
                         />
                     </div>
@@ -1842,9 +1843,11 @@ const ChapterEditorPage = () => {
                                         <option value="p">{t.paragraph}</option>
                                         <option value="blockquote">{t.blockquote}</option>
                                     </ToolbarDropdown>
-                                    <ToolbarDropdown label={t.font} value={currentFormat.font} onChange={(e) => applyFont(e.target.value)}>
-                                        {fontOptions.map(font => <option key={font.name} value={font.value}>{font.name}</option>)}
-                                    </ToolbarDropdown>
+                                    <div className="hidden md:block">
+                                        <ToolbarDropdown label={t.font} value={currentFormat.font} onChange={(e) => applyFont(e.target.value)}>
+                                            {fontOptions.map(font => <option key={font.name} value={font.value}>{font.name}</option>)}
+                                        </ToolbarDropdown>
+                                    </div>
                                     <div className="grid grid-cols-2 gap-4">
                                         <ToolbarDropdown label={t.size} value={currentFormat.size} onChange={(e) => applyFontSize(e.target.value)}>
                                             <option value="14px">14</option>
