@@ -43,6 +43,15 @@
         overflow-x: hidden;
       }
 
+      /* On phones only, display all saved story text with the platform's native UI font.
+         This is presentation-only: stored HTML and desktop typography remain unchanged. */
+      @media screen and (max-width: 767px) {
+        .story-content,
+        .story-content * {
+          font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+        }
+      }
+
       .story-content p,
       .story-content div {
         text-indent: 2em;
